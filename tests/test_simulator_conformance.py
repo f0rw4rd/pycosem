@@ -17,6 +17,8 @@ from pydlms.hdlc.framing import (
     control_rr,
     encode_frame,
 )
+from pydlms.security.ciphering import wrap
+from pydlms.security.context import SecurityContext
 from pydlms.simulator import HdlcServer, _Session, example_meter
 
 PF = 0x10
@@ -109,6 +111,11 @@ def test_association_object_is_readable_without_its_secret():
 )
 def test_set_results(write, result):
     assert associated()("C101C1" + write)[3] == result
+
+
+def test_short_name_association_has_a_logical_name():
+    ask = associated(context="A109060760857405080102", conformance="1C0320")
+    assert ask("050102FA00") == bytes.fromhex("0C010009060000280000FF")
 
 
 def test_set_blocks_must_be_in_order():
@@ -227,3 +234,15 @@ def test_closing_flag_does_not_open_a_frame_after_our_answer():
     line.server.feed(encode_frame(HdlcFrame(HdlcAddress(1), HdlcAddress(16), FrameType.UI)))
     line.server.feed(snrm[1:])
     assert line.sent
+
+
+def test_exception_response_to_a_ciphered_request_is_plain():
+    # There is no glo-exception-response; wrapping one raised, and the client
+    # got other-reason in place of service-not-supported.
+    key = bytes(16)
+    sim = example_meter(encryption_key=key, authentication_key=key)
+    session = _Session(client_sap=16, associated=True, ciphered=True)
+    client = SecurityContext(key, key, client_system_title=b"CLIENT01")
+    sim.security.server_system_title = b"CLIENT01"  # as an AARQ would
+    write = wrap(client, bytes.fromhex("060102FA100110001E"))
+    assert sim.handle(write, session) == bytes.fromhex("D80102")

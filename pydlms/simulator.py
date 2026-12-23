@@ -812,7 +812,8 @@ class MeterSimulator:
             return None
         if plain[0] in (Tag.SET_REQUEST, Tag.ACTION_REQUEST) and not plain[2] & 0x40:
             return None  # service class "unconfirmed": carried out, never answered
-        if ciphered:
+        # An exception-response has no glo- or ded- form, so it goes out plain.
+        if ciphered and response[0] != Tag.EXCEPTION_RESPONSE:
             return self._protect_like(apdu, response, session)
         return response
 
@@ -1509,7 +1510,10 @@ class MeterSimulator:
                     results.append(sn.ReadResult(error=DataAccessResult.READ_WRITE_DENIED))
                     continue
                 if key == "assoc":
-                    if offset == 0x08:
+                    if offset == 0:
+                        name = DlmsData.octet_string(ASSOCIATION_LN.to_bytes())
+                        results.append(sn.ReadResult(data=name))
+                    elif offset == 0x08:
                         results.append(sn.ReadResult(data=self.sn_object_list()))
                     elif offset == 0x58 and isinstance(spec, sn.ParameterizedAccess):
                         raw = self._hls_reply(0, spec.parameter, session)
