@@ -1897,6 +1897,8 @@ class HdlcServer:
             self._last_activity = self.clock()
             self._frame(frame)
             self._last_activity = self.clock()
+            if frame.poll_final:  # our turn to send, so the next frame is a new start
+                self.reader.turnaround()
 
     def _check_inactivity(self) -> None:
         if self.inactivity_timeout is None or self.mode == "ndm":

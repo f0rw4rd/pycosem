@@ -571,6 +571,12 @@ class FrameReader:
                 return frames
             frames.append(frame)
 
+    def turnaround(self) -> None:
+        """Tell the reader that the line changed direction: the closing flag
+        last received can no longer double as an opening flag."""
+        if self._buf == bytes([FLAG]):
+            self._buf.clear()
+
     def _drop_stale(self, gap: float) -> None:
         """Forget a frame whose octets stopped arriving. A lone flag kept
         from the previous frame is no partial frame and is not counted."""
