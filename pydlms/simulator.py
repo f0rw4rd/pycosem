@@ -30,6 +30,7 @@ import logging
 import os
 import socketserver
 import threading
+import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
@@ -50,7 +51,7 @@ from pydlms.cosem.enums import ActionResult, DataAccessResult, DataType
 from pydlms.cosem.interface_classes import ClassId
 from pydlms.cosem.time import CosemDateTime
 from pydlms.debug import get_logger
-from pydlms.exceptions import DlmsError, ProtocolError
+from pydlms.exceptions import DlmsError, FramingError, ProtocolError
 from pydlms.hdlc.address import HdlcAddress
 from pydlms.hdlc.connection import HdlcParameters, max_window
 from pydlms.hdlc.framing import (
@@ -68,6 +69,7 @@ from pydlms.hdlc.framing import (
     seq_add,
     strip_llc,
 )
+from pydlms.hdlc.frmr import FrameReject
 from pydlms.mbus import MbusFrame, MbusReader, decode_mbus_frame, encode_mbus_frame
 from pydlms.mbus_link import (
     ADDRESS_BROADCAST,
@@ -1513,11 +1515,29 @@ class HdlcServer:
 
     ``window`` is the receive window the server offers in the UA (its
     ``window_rx``, capped by the client's proposed ``window_tx``); the
-    server sends one response I-frame per poll (``window_tx`` 1). Received
-    I-frames are acknowledged only when they carry P=1, with RR, or with REJ
-    after a gap that ``reject`` caused; a go-back-N receiver discards every
-    frame after a gap until the client resends from N(R) (ISO/IEC 13239,
-    IEC 62056-46 6.4.4.4.3.4-6 via cB-Sigma, *unverified*).
+    server sends one response I-frame per poll (``window_tx`` 1) and keeps
+    it until the client's N(R) acknowledges it; a poll that does not gets it
+    again. Received I-frames are acknowledged only when they carry P=1, with
+    RR, or with REJ after a gap that ``reject`` caused; a go-back-N receiver
+    discards every frame after a gap until the client resends from N(R)
+    (ISO/IEC 13239, IEC 62056-46 6.4.4.4.3.4-6 via cB-Sigma, *unverified*).
+
+    The station is a secondary in normal response mode, so it transmits only
+    when polled (P=1). ``mode`` is ``"ndm"`` until SNRM and after DISC: every
+    polled command but SNRM is then answered DM. In ``"nrm"`` a frame that
+    cannot be accepted is answered FRMR with its reason (W: control field,
+    X: information not permitted, Y: longer than the announced maximum, Z:
+    invalid N(R)), and ``"frmr"`` lasts until SNRM or DISC (ITU-T X.25
+    2.3.4.10; ISO/IEC 13239 5.5.3.4.2). The Gurux conformance tests
+    ``T_HDLC_*`` exercise all of these.
+
+    ``physical`` is the lower HDLC address; ``None`` answers to any. Frames
+    to the all-station address are never answered.
+
+    ``inactivity_timeout`` (seconds) without a frame returns the link to NDM
+    and releases the association; ``inter_octet_timeout`` drops a frame whose
+    octets stop arriving (IC 23 attributes 8 and 7). ``None`` or 0 disables
+    either.
 
     Fault injection counts received I-frames from 1 per connection
     (retransmissions included): frames numbered in ``drop`` are lost on the
@@ -1542,6 +1562,10 @@ class HdlcServer:
         drop: Iterable[int] = (),
         reject: Iterable[int] = (),
         modulo128: bool = False,
+        physical: int | None = None,
+        inactivity_timeout: float | None = 120.0,
+        inter_octet_timeout: float | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         limit = max_window(MODULO_128 if modulo128 else SEQ_MODULUS)
         if not 1 <= window <= limit:
@@ -1553,8 +1577,16 @@ class HdlcServer:
         self.sock = sock
         self.server = HdlcAddress.server(server_address)
         self.client = HdlcAddress.client(16)
-        self.reader = FrameReader()
+        self.reader = FrameReader(inter_octet=inter_octet_timeout or None, clock=clock)
+        self.clock = clock
+        self.inactivity_timeout = inactivity_timeout or None
+        self._last_activity = clock()
+        self.physical = physical
+        self.mode = "ndm"
+        #: Longest information field taken (announced in the UA) and, per
+        #: link, the longest the client takes.
         self.max_info = max_info
+        self.max_info_tx = max_info
         self.window = window
         self.window_rx = 1
         self.drop = set(drop)
@@ -1570,6 +1602,9 @@ class HdlcServer:
         self.session = _Session()
         self.rx = bytearray()
         self.tx: list[HdlcFrame] = []
+        #: The response I-frame sent and not acknowledged yet.
+        self._unacked: HdlcFrame | None = None
+        self._reject_info = b""
 
     def _send(self, control: int, info: bytes = b"", segmented: bool = False) -> None:
         self.sock.sendall(
@@ -1579,46 +1614,136 @@ class HdlcServer:
         )
 
     def feed(self, data: bytes) -> None:
+        self._check_inactivity()
         for frame in self.reader.feed(data):
+            self._last_activity = self.clock()
             self._frame(frame)
+            self._last_activity = self.clock()
+
+    def _check_inactivity(self) -> None:
+        if self.inactivity_timeout is None or self.mode == "ndm":
+            return
+        if self.clock() - self._last_activity > self.inactivity_timeout:
+            log.debug("HDLC simulator: inactivity time-out, link disconnected")
+            self._reset("ndm")
+
+    def _reset(self, mode: str) -> None:
+        """Enter ``mode`` with cleared state variables and no association."""
+        self.mode = mode
+        self.vs = self.vr = 0
+        self._since_poll = 0
+        self._gap = None
+        self._unacked = None
+        self.tx = []
+        self.rx.clear()
+        self.session = _Session()
+
+    def _addressed(self, dest: HdlcAddress) -> bool:
+        if dest.upper != self.server.upper:
+            return False
+        # The one-octet form names no physical device.
+        return self.physical is None or dest.lower in (None, self.physical)
 
     def _frame(self, f: HdlcFrame) -> None:
-        if f.dest.upper != self.server.upper:
+        if not self._addressed(f.dest) or f.src.size != 1 or f.src.upper == 0:
+            return
+        try:
+            kind = f.kind
+        except FramingError:  # undefined control field
+            kind = None
+        if kind == FrameType.UI:  # unnumbered information asks for no answer
+            return
+        poll = f.poll_final
+        if (
+            self.mode != "ndm"
+            and f.src != self.client
+            and kind not in (FrameType.SNRM, FrameType.SNRME)
+        ):
+            # The link belongs to another client; for this one there is none.
+            if poll:
+                self._send_to(f, FrameType.DM | PF_BIT)
             return
         # Answer from the address we were called by, so a client using a
         # 2- or 4-octet address (physical part, any value) gets its match.
         self.server = f.dest
         self.client = f.src
-        kind = f.kind
         if kind == FrameType.SNRME and not self.modulo128:
-            self._send(FrameType.DM | PF_BIT)
+            if poll:
+                self._send(FrameType.DM | PF_BIT)
         elif kind in (FrameType.SNRM, FrameType.SNRME):
-            self.modulus = MODULO_128 if kind == FrameType.SNRME else SEQ_MODULUS
-            self.reader.modulus = self.modulus
-            params = HdlcParameters.from_bytes(f.info, self.modulus)
-            self.max_info = min(self.max_info, params.max_info_rx)
-            self.window_rx = min(self.window, params.window_tx)
-            self.vs = self.vr = 0
-            self.received = self._since_poll = 0
-            self._gap = None
-            self.rx.clear()
-            self.session = _Session(client_sap=f.src.upper)
-            self._send(
-                FrameType.UA | PF_BIT,
-                HdlcParameters(
-                    self.max_info, self.max_info, window_rx=self.window_rx, modulus=self.modulus
-                ).to_bytes(),
-            )
+            if poll:
+                self._set_mode(f)
+        elif self.mode == "ndm":
+            if poll:
+                self._send(FrameType.DM | PF_BIT)
         elif kind == FrameType.DISC:
-            self.session = _Session()
-            self._send(FrameType.UA | PF_BIT)
+            self._reset("ndm")
+            if poll:
+                self._send(FrameType.UA | PF_BIT)
+        elif self.mode == "frmr":
+            if poll:
+                self._send(FrameType.FRMR | PF_BIT, self._reject_info)
         elif kind == FrameType.I:
-            self._i_frame(f)
-        elif kind == FrameType.RR:
-            if self.tx:
-                self._next()
-            elif f.poll_final:  # nothing to send: report N(R) (and any gap)
-                self._acknowledge()
+            if len(f.info) > self.max_info:
+                self._reject(f, y=True)
+            elif self._take_nr(f):
+                self._i_frame(f)
+        elif kind in (FrameType.RR, FrameType.RNR, FrameType.REJ):
+            if f.info:
+                self._reject(f, w=True, x=True)
+            elif self._take_nr(f):
+                if not poll:
+                    return
+                if kind != FrameType.RNR and (self._unacked or self.tx):
+                    self._next()
+                else:  # nothing to send: report N(R) (and any gap)
+                    self._acknowledge()
+        else:
+            self._reject(f, w=True)
+
+    def _send_to(self, f: HdlcFrame, control: int) -> None:
+        """Answer ``f`` without touching the link in progress."""
+        self.sock.sendall(encode_frame(HdlcFrame(f.src, f.dest, control)))
+
+    def _set_mode(self, f: HdlcFrame) -> None:
+        modulus = MODULO_128 if f.kind == FrameType.SNRME else SEQ_MODULUS
+        try:
+            params = HdlcParameters.from_bytes(f.info, modulus)
+        except FramingError as exc:
+            log.debug("HDLC simulator: refusing link parameters: %s", exc)
+            self._send(FrameType.DM | PF_BIT)
+            return
+        self._reset("nrm")
+        self.received = 0
+        self.modulus = self.reader.modulus = modulus
+        self.max_info_tx = min(self.max_info, params.max_info_rx)
+        self.window_rx = min(self.window, params.window_tx)
+        self.session = _Session(client_sap=f.src.upper)
+        self._send(
+            FrameType.UA | PF_BIT,
+            HdlcParameters(
+                self.max_info_tx, self.max_info, window_rx=self.window_rx, modulus=modulus
+            ).to_bytes(),
+        )
+
+    def _reject(self, f: HdlcFrame, **reasons: bool) -> None:
+        self.mode = "frmr"
+        self._reject_info = FrameReject(
+            f.control, self.vs, self.vr, modulus=self.modulus, **reasons
+        ).to_bytes()
+        log.debug("HDLC simulator: rejecting control 0x%02X (%s)", f.control, reasons)
+        if f.poll_final:
+            self._send(FrameType.FRMR | PF_BIT, self._reject_info)
+
+    def _take_nr(self, f: HdlcFrame) -> bool:
+        """Process the N(R) of an I- or S-frame; False if it was invalid
+        (neither V(S) nor the unacknowledged frame) and got FRMR."""
+        if f.nr == self.vs:
+            self._unacked = None
+        elif self._unacked is None or f.nr != self._unacked.ns:
+            self._reject(f, z=True)
+            return False
+        return True
 
     def _acknowledge(self) -> None:
         """Answer a poll with RR, or REJ after a damaged frame; F=1."""
@@ -1644,14 +1769,21 @@ class HdlcServer:
             self._gap = "reject"
         elif f.ns != self.vr:  # after a gap: go-back-N discards it
             log.debug("HDLC simulator: out-of-sequence N(S)=%d, V(R)=%d", f.ns, self.vr)
-            self._gap = self._gap or "reject"
+            self._gap = self._gap or "drop"
+            if f.poll_final and self._unacked:
+                # A repeated request whose response was lost.
+                self._gap = None
+                self._next()
+                return
         else:
             self.vr = seq_add(self.vr, 1, self.modulus)
             self.rx += f.info
             if not f.segmented:
                 self._since_poll = 0
                 self._respond()
-                return
+                if f.poll_final and (self._unacked or self.tx):
+                    self._next()
+                    return
         if f.poll_final:
             self._acknowledge()
 
@@ -1660,7 +1792,6 @@ class HdlcServer:
         self.rx.clear()
         responses = self.sim.handle_all(apdu, self.session)
         if responses:
-            self.tx = []
             for push in self.sim.take_pushes():
                 if push.hdlc_frame == "ui":
                     self._send(FrameType.UI, LLC_RESPONSE + push.apdu)
@@ -1668,22 +1799,27 @@ class HdlcServer:
                     self.tx += self._i_frames(push.apdu)
             for response in responses:
                 self.tx += self._i_frames(response)
-            self._next()
 
     def _i_frames(self, apdu: bytes) -> list[HdlcFrame]:
         payload = LLC_RESPONSE + apdu
-        chunks = [payload[i : i + self.max_info] for i in range(0, len(payload), self.max_info)]
+        size = self.max_info_tx
+        chunks = [payload[i : i + size] for i in range(0, len(payload), size)]
         return [
             HdlcFrame(self.client, self.server, 0, c, i < len(chunks) - 1, self.modulus)
             for i, c in enumerate(chunks)
         ]
 
     def _next(self) -> None:
-        if not self.tx:
-            return
-        frame = self.tx.pop(0)
-        frame.control = control_i(self.vs, self.vr, True, self.modulus)
-        self.vs = seq_add(self.vs, 1, self.modulus)
+        """Send the unacknowledged response frame again, else the next one."""
+        if self._unacked is not None:
+            frame = self._unacked
+            ns = frame.ns
+        else:
+            frame = self.tx.pop(0)
+            ns = self.vs
+            self.vs = seq_add(self.vs, 1, self.modulus)
+            self._unacked = frame
+        frame.control = control_i(ns, self.vr, True, self.modulus)
         self.sock.sendall(encode_frame(frame))
 
 
@@ -2003,6 +2139,16 @@ def _wrapper_loop(sim: MeterSimulator, conn) -> None:
                 conn.sendall(encode_wrapper(header.destination, header.source, response))
 
 
+def _hdlc_setup(sim: MeterSimulator, attribute: int, default: int) -> int:
+    """A numeric attribute of the meter's first IEC HDLC setup object."""
+    for (class_id, _), attributes in sim.objects.items():
+        if class_id == ClassId.IEC_HDLC_SETUP and attribute in attributes:
+            value = attributes[attribute].value
+            if isinstance(value, int):
+                return value
+    return default
+
+
 def serve(
     sim: MeterSimulator,
     host: str = "127.0.0.1",
@@ -2010,13 +2156,16 @@ def serve(
     hdlc: bool = False,
     hdlc_window: int = 1,
     hdlc_modulo128: bool = False,
+    hdlc_physical: int | None = None,
 ):
     """Start a threaded TCP server; returns it (``server.server_address``).
 
     With ``hdlc`` the connections are HDLC; ``hdlc_window`` (1-7, or 1-127
     with ``hdlc_modulo128``) is the receive window offered in the UA
     (:class:`HdlcServer` ``window``); ``hdlc_modulo128`` makes the server
-    take SNRME (:class:`HdlcServer` ``modulo128``). The
+    take SNRME (:class:`HdlcServer` ``modulo128``); ``hdlc_physical`` is the
+    physical device address it insists on. The time-outs are those of the
+    meter's IEC HDLC setup object (IC 23), when it has one. The
     :class:`HdlcServer` of each connection is appended to
     ``server.hdlc_servers``.
     """
@@ -2030,7 +2179,15 @@ def serve(
             try:
                 if hdlc:
                     server = HdlcServer(
-                        sim, self.request, window=hdlc_window, modulo128=hdlc_modulo128
+                        sim,
+                        self.request,
+                        window=hdlc_window,
+                        modulo128=hdlc_modulo128,
+                        physical=hdlc_physical,
+                        inactivity_timeout=_hdlc_setup(sim, 8, 120),
+                        # TCP may split a frame over segments further apart
+                        # than the 25 ms default of a serial line.
+                        inter_octet_timeout=1.0,
                     )
                     hdlc_servers.append(server)
                     while True:
@@ -2246,6 +2403,12 @@ def _parser() -> argparse.ArgumentParser:
         help="128: also take SNRME (modulo-128 numbering, outside IEC 62056-46); "
         "8 (default) answers SNRME with DM (needs --hdlc)",
     )
+    parser.add_argument(
+        "--hdlc-physical",
+        type=int,
+        metavar="ADDR",
+        help="physical device address to answer to (default any; needs --hdlc)",
+    )
     parser.add_argument("--replay", help="answer from a --record file (pydlms.replay)")
     parser.add_argument("--key", help="global encryption key (hex) for ciphered clients")
     parser.add_argument("--auth-key", help="authentication key (hex)")
@@ -2285,11 +2448,11 @@ def meter_from_args(args: argparse.Namespace) -> MeterSimulator:
 
 
 def check_hdlc_options(args: argparse.Namespace) -> None:
-    """SystemExit for ``--hdlc-window`` / ``--hdlc-modulo`` without
-    ``--hdlc`` or a window outside the numbering's range."""
+    """SystemExit for an ``--hdlc-*`` option without ``--hdlc`` or a window outside the numbering's range."""
     for option, used in (
         ("--hdlc-window", args.hdlc_window != 1),
         ("--hdlc-modulo", args.hdlc_modulo != SEQ_MODULUS),
+        ("--hdlc-physical", args.hdlc_physical is not None),
     ):
         if used and not args.hdlc:
             raise SystemExit(f"{option} needs --hdlc")
@@ -2309,6 +2472,7 @@ def main(argv=None) -> None:  # pragma: no cover - manual tool
         args.hdlc,
         args.hdlc_window,
         args.hdlc_modulo == MODULO_128,
+        args.hdlc_physical,
     )
     try:
         threading.Event().wait()
