@@ -9,8 +9,9 @@ and the codecs under it, not `pydlms.Client`.
     docker build -t pydlms-gurux-ctt tests/integration/gurux_ctt
     pytest -m integration tests/integration/test_gurux_ctt.py
 
-This is not a DLMS UA certification, and it covers only logical-name
-referencing without security. By hand, against any meter:
+This is not a DLMS UA certification. The runs use logical names: without
+security over the wrapper and HDLC, and over the wrapper with LLS and with
+HLS-GMAC and HLS-SHA256 under authenticated encryption (suite 0). By hand, against any meter:
 
     docker run --rm --network host -v "$PWD/out:/results" pydlms-gurux-ctt \
         HOST PORT /results dev.InterfaceType=HDLC dev.ClientAddress=16 \
@@ -41,3 +42,12 @@ these and fails on any other.
 | Empty service, proposed conformance | Set the conformance to 0 and to GET, but every AARQ still proposes `62 1E 5D`. |
 | HDLC #9 | Its "unknown command" `0x94` is an I-frame; a disconnected station answers DM. |
 | HDLC #15 | Sets `MaxInfoTX` to 4. The library throws below 32, so no AARQ is sent. |
+
+With LLS and HLS also `T_APPL_OPEN_7`, `OPEN_12`, `OPEN_14` and `DATA_LN_N3`:
+their AARQs are hard-coded without authentication, or they send plain requests
+into a ciphered association, so the refusal they report is the right answer.
+
+Short names (`dev.UseLogicalNameReferencing=false`) are not automated. The
+tester's library reports "Invalid tag" for `0C 01 00 09 06 00 00 60 01 00 FF`,
+a plain read of one logical name, and most of its tests use logical names
+regardless.

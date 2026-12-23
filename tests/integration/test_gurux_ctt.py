@@ -18,7 +18,7 @@ import pytest
 
 from pydlms.cosem.data import DlmsData
 from pydlms.cosem.interface_classes import ClassId
-from pydlms.simulator import example_meter, serve
+from pydlms.simulator import ClientProfile, Mechanism, example_meter, serve
 
 pytestmark = pytest.mark.integration
 
@@ -42,8 +42,36 @@ TESTER_FAULTS = (
     # Sets MaxInfoTX to 4; its library throws below 32 and sends nothing.
     "Test #15 failed",
 )
+#: These AARQs are hard-coded without authentication, and LN_N3 sends plain
+#: requests into a ciphered association. A client that has to authenticate is
+#: rightly refused.
+UNAUTHENTICATED = tuple(
+    f"T_APPL_{name} {verdict}"
+    for name in ("OPEN_7", "OPEN_12", "OPEN_14", "DATA_LN_N3")
+    for verdict in ("failed", "test failed")
+)
+EK, AK = bytes(range(16)), bytes(range(0xD0, 0xE0))
+CIPHERED = (
+    "dev.SystemTitle=4142434445464748",
+    f"dev.BlockCipherKey={EK.hex()}",
+    f"dev.AuthenticationKey={AK.hex()}",
+    "dev.FrameCounter=0.0.43.1.0.255",
+    "dev.Security=AuthenticationEncryption",
+)
+#: Client SAP, tester options and further findings to expect, by run.
+RUNS = {
+    "WRAPPER": (16, (), ()),
+    "HDLC": (16, (), ()),
+    "LLS": (17, ("dev.Authentication=Low", "dev.Password=12345678"), UNAUTHENTICATED),
+    "GMAC": (18, ("dev.Authentication=HighGMAC", *CIPHERED), UNAUTHENTICATED),
+    "SHA256": (
+        19,
+        ("dev.Authentication=HighSHA256", "dev.Password=0123456789ABCDEF", *CIPHERED),
+        UNAUTHENTICATED,
+    ),
+}
 #: Lines that belong to the finding before them.
-CONTINUATION = ("<", "invalid.", "Expected:", "Actual:")
+CONTINUATION = ("<", "invalid.", "Expected:", "Actual:", "Meter expects")
 
 
 def _image_exists() -> bool:
@@ -72,16 +100,20 @@ def _errors(report: str) -> list[str]:
     return found
 
 
-@pytest.mark.parametrize("interface", ["WRAPPER", "HDLC"])
-def test_conformance(interface, tmp_path):
+@pytest.mark.parametrize("name", RUNS)
+def test_conformance(name, tmp_path):
     if not _image_exists():
         pytest.skip(f"no {IMAGE} image")
-    sim = example_meter()
+    client, options, refused = RUNS[name]
+    sim = example_meter(encryption_key=EK, authentication_key=AK)
+    sim.clients[17] = ClientProfile(Mechanism.LLS, b"12345678")
+    sim.clients[18] = ClientProfile(Mechanism.HLS_GMAC, ciphered=True)
+    sim.clients[19] = ClientProfile(Mechanism.HLS_SHA256, b"0123456789ABCDEF", ciphered=True)
     # HDLC test #2 idles for the default 120 s plus its own 2 s time-out and
     # wants the link up; #3 idles for 1.1 times this value and wants it down.
     setup = next(key for key in sim.objects if key[0] == ClassId.IEC_HDLC_SETUP)
     sim.objects[setup][8] = DlmsData.uint16(130)
-    hdlc = interface == "HDLC"
+    hdlc = name == "HDLC"
     server = serve(sim, "127.0.0.1", 0, hdlc=hdlc, hdlc_physical=1 if hdlc else None)
     try:
         run = subprocess.run(
@@ -90,8 +122,9 @@ def test_conformance(interface, tmp_path):
                 *("--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp"),
                 *("-v", f"{tmp_path}:/results", IMAGE),
                 *("127.0.0.1", str(server.server_address[1]), "/results"),
-                f"dev.InterfaceType={interface}",
-                *("dev.ClientAddress=16", "dev.LogicalAddress=1", "dev.PhysicalAddress=1"),
+                f"dev.InterfaceType={'HDLC' if hdlc else 'WRAPPER'}",
+                f"dev.ClientAddress={client}",
+                *("dev.LogicalAddress=1", "dev.PhysicalAddress=1", *options),
             ],
             capture_output=True,
             text=True,
@@ -106,5 +139,5 @@ def test_conformance(interface, tmp_path):
     # Guard against a run that ended early and so found nothing.
     assert "REL_P1 passed" in report.read_text(errors="replace")
     errors = _errors(report.read_text(errors="replace"))
-    unexpected = [e for e in errors if not e.startswith(TESTER_FAULTS)]
+    unexpected = [e for e in errors if not e.startswith(TESTER_FAULTS + refused)]
     assert not unexpected, "\n".join(unexpected)
