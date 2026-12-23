@@ -510,7 +510,11 @@ class InitiateRequest:
         else:
             out += b"\x00"
         out += b"\x00" if self.response_allowed else b"\x01\x00"
-        out += b"\x00" if self.quality_of_service is None else bytes([1, self.quality_of_service])
+        out += (
+            b"\x00"
+            if self.quality_of_service is None
+            else bytes([1, self.quality_of_service & 0xFF])
+        )
         out.append(self.dlms_version)
         out += self.conformance.to_bytes()
         out += self.max_receive_pdu_size.to_bytes(2, "big")
@@ -525,7 +529,7 @@ class InitiateRequest:
         allowed = True
         if r.optional():
             allowed = bool(r.u8())
-        qos = r.u8() if r.optional() else None
+        qos = (r.u8() ^ 0x80) - 0x80 if r.optional() else None  # Integer8
         version = r.u8()
         conformance, r.pos = Conformance.from_bytes(data, r.pos)
         size = r.u16()
@@ -542,7 +546,11 @@ class InitiateResponse:
     quality_of_service: int | None = None
 
     def to_bytes(self) -> bytes:
-        qos = b"\x00" if self.quality_of_service is None else bytes([1, self.quality_of_service])
+        qos = (
+            b"\x00"
+            if self.quality_of_service is None
+            else bytes([1, self.quality_of_service & 0xFF])
+        )
         return (
             bytes([Tag.INITIATE_RESPONSE])
             + qos
@@ -557,7 +565,7 @@ class InitiateResponse:
         r = _Reader(data)
         if r.u8() != Tag.INITIATE_RESPONSE:
             raise DecodeError("not an InitiateResponse")
-        qos = r.u8() if r.optional() else None
+        qos = (r.u8() ^ 0x80) - 0x80 if r.optional() else None  # Integer8
         version = r.u8()
         conformance, r.pos = Conformance.from_bytes(data, r.pos)
         size = r.u16()

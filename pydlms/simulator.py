@@ -192,6 +192,29 @@ _SERVICE_BITS = {
     Tag.READ_REQUEST: Conformance.READ,
     Tag.WRITE_REQUEST: Conformance.WRITE,
 }
+#: Likewise for each choice of a request (1 normal, 2 and up the others).
+_VARIANT_BITS = {
+    Tag.GET_REQUEST: {
+        1: Conformance(0),
+        2: Conformance.BLOCK_TRANSFER_WITH_GET_OR_READ,
+        3: Conformance.MULTIPLE_REFERENCES,
+    },
+    Tag.SET_REQUEST: {
+        1: Conformance(0),
+        2: Conformance.BLOCK_TRANSFER_WITH_SET_OR_WRITE,
+        3: Conformance.BLOCK_TRANSFER_WITH_SET_OR_WRITE,
+        4: Conformance.MULTIPLE_REFERENCES,
+        5: Conformance.MULTIPLE_REFERENCES | Conformance.BLOCK_TRANSFER_WITH_SET_OR_WRITE,
+    },
+    Tag.ACTION_REQUEST: {
+        1: Conformance(0),
+        2: Conformance.BLOCK_TRANSFER_WITH_ACTION,
+        3: Conformance.MULTIPLE_REFERENCES,
+        4: Conformance.BLOCK_TRANSFER_WITH_ACTION,
+        5: Conformance.MULTIPLE_REFERENCES | Conformance.BLOCK_TRANSFER_WITH_ACTION,
+        6: Conformance.BLOCK_TRANSFER_WITH_ACTION,
+    },
+}
 _SN_BITS = (
     Conformance.READ
     | Conformance.WRITE
@@ -523,7 +546,7 @@ class MeterSimulator:
         """The current association's object (IC 15), attribute 2 aside. The
         secret (attribute 7) is not readable."""
         profile = session.profile or ClientProfile()
-        context = ApplicationContext.build(session.logical_names, session.ciphered)
+        context = 1 + (not session.logical_names) + 2 * session.ciphered
         attributes = {
             1: DlmsData.octet_string(ASSOCIATION_LN.to_bytes()),
             3: DlmsData.structure(
@@ -544,7 +567,7 @@ class MeterSimulator:
                 ]
             ),
             6: DlmsData.octet_string(
-                bytes.fromhex("60857405080200")[:6] + bytes([int(profile.mechanism)])
+                bytes.fromhex("608574050802") + bytes([int(profile.mechanism)])
             ),
             8: DlmsData.enum(1 if session.hls_pending else 2),
         }
@@ -812,12 +835,38 @@ class MeterSimulator:
             out = wrap_general_signing(self.security, out, client)
         return out
 
+    def _block_size(self, session: _Session) -> int:
+        """Octets of a value that fit in one data block of this client."""
+        pdu = min(self.max_pdu, session.client_max_pdu)
+        # A PDU too small for the usual 32 octets of headers and protection
+        # still holds a block header (10) and some data; 12 is the least.
+        return pdu - 32 if pdu >= 64 else max(pdu - 10, 1)
+
+    def _too_long(self, raw: bytes, session: _Session) -> bool:
+        return not session.gbt_negotiated and len(raw) > min(self.max_pdu, session.client_max_pdu)
+
+    @staticmethod
+    def _offered(plain: bytes, session: _Session) -> bool:
+        """Whether the request is a service, and a variant of it, that this
+        association negotiated."""
+        tag = plain[0]
+        if session.logical_names == (tag in _SN_SERVICES):
+            return False  # of the other referencing method
+        needed = _SERVICE_BITS.get(tag, Conformance(0))
+        if tag in _VARIANT_BITS:
+            if plain[1] not in _VARIANT_BITS[tag]:
+                return False
+            needed |= _VARIANT_BITS[tag][plain[1]]
+            if tag == Tag.GET_REQUEST and plain[1] == 1:
+                if not plain[11]:
+                    needed |= Conformance.ATTRIBUTE0_SUPPORTED_WITH_GET
+                if plain[12]:
+                    needed |= Conformance.SELECTIVE_ACCESS
+        return session.conformance & needed == needed
+
     def _service(self, plain: bytes, session: _Session) -> bytes | None:
         tag = plain[0]
-        # Services of the other referencing method, or not negotiated.
-        if session.logical_names == (tag in _SN_SERVICES) or not session.conformance & (
-            _SERVICE_BITS.get(tag, session.conformance)
-        ):
+        if not self._offered(plain, session):
             return xdlms.ExceptionResponse(1, 2).to_bytes()
         if tag in (Tag.READ_REQUEST, Tag.WRITE_REQUEST):
             return self._sn(plain, session)
@@ -831,8 +880,13 @@ class MeterSimulator:
                 ).to_bytes()
             response = xdlms.GetResponseNormal(request.invoke_id, xdlms.GetDataResult(data=value))
             raw = response.to_bytes()
-            limit = min(self.max_pdu, session.client_max_pdu) - 32
-            if len(raw) > limit + 32 and not session.gbt_negotiated:
+            limit = self._block_size(session)
+            if self._too_long(raw, session):
+                if not session.conformance & Conformance.BLOCK_TRANSFER_WITH_GET_OR_READ:
+                    return xdlms.GetResponseNormal(
+                        request.invoke_id,
+                        xdlms.GetDataResult(error=DataAccessResult.DATA_BLOCK_UNAVAILABLE),
+                    ).to_bytes()
                 encoded = encode_data(value)
                 session.block = [encoded[i : i + limit] for i in range(0, len(encoded), limit)]
                 session.block_invoke, session.block_sent = request.invoke_id, 0
@@ -850,8 +904,13 @@ class MeterSimulator:
                     else xdlms.GetDataResult(data=value)
                 )
             raw = xdlms.GetResponseWithList(request.invoke_id, results).to_bytes()
-            limit = min(self.max_pdu, session.client_max_pdu) - 32
-            if len(raw) > limit + 32 and not session.gbt_negotiated:
+            limit = self._block_size(session)
+            if self._too_long(raw, session):
+                if not session.conformance & Conformance.BLOCK_TRANSFER_WITH_GET_OR_READ:
+                    return xdlms.GetResponseNormal(
+                        request.invoke_id,
+                        xdlms.GetDataResult(error=DataAccessResult.DATA_BLOCK_UNAVAILABLE),
+                    ).to_bytes()
                 # Too long for one APDU: send the SEQUENCE OF Get-Data-Result
                 # in data blocks, like a single large value.
                 encoded = xdlms.encode_get_data_results(results)
@@ -1476,7 +1535,7 @@ class MeterSimulator:
                     results.append(sn.ReadResult(error=value))
                     continue
                 encoded = encode_data(value)
-                limit = min(self.max_pdu, session.client_max_pdu) - 32
+                limit = self._block_size(session)
                 if len(encoded) > limit and len(request.items) == 1:
                     session.block = [encoded[i : i + limit] for i in range(0, len(encoded), limit)]
                     results.append(self._sn_block(1, session))
