@@ -35,7 +35,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from pydlms.apdu import sn, xdlms
-from pydlms.apdu.acse import AARE, AARQ, RLRE, RLRQ
+from pydlms.apdu.acse import AARE, AARQ, RLRE, RLRQ, ApplicationContext, UnknownContextError
 from pydlms.apdu.gbt import GbtTransfer, decode_gbt, gbt_overhead
 from pydlms.apdu.tags import Tag
 from pydlms.apdu.xdlms import Conformance, InitiateRequest, InitiateResponse
@@ -48,7 +48,7 @@ from pydlms.cosem.data import (
     encode_untagged,
 )
 from pydlms.cosem.enums import ActionResult, DataAccessResult, DataType
-from pydlms.cosem.interface_classes import ClassId
+from pydlms.cosem.interface_classes import ClassId, lookup
 from pydlms.cosem.time import CosemDateTime
 from pydlms.debug import get_logger
 from pydlms.exceptions import DlmsError, FramingError, ProtocolError
@@ -144,6 +144,15 @@ class _Session:
     set_buffer: bytearray = field(default_factory=bytearray)
     action_buffer: bytearray = field(default_factory=bytearray)
     pending_action: object = None
+    pending_set: object = None
+    set_next: int = 1
+    action_next: int = 1
+    block_sent: int = 0
+    conformance: Conformance = field(
+        default_factory=lambda: Conformance.default_ln() | Conformance.default_sn()
+    )
+    server_sap: int = 1
+    quality_of_service: int = 0
     action_reply: list[bytes] = field(default_factory=list)
     action_reply_invoke: int = 0
     #: SN read-/write-data-block-access transfer: parts so far, the block
@@ -173,6 +182,24 @@ class SimulatedPush:
 
 
 _ONE = _dt.timedelta(seconds=1)
+
+_SN_SERVICES = (Tag.READ_REQUEST, Tag.WRITE_REQUEST, Tag.UNCONFIRMED_WRITE_REQUEST)
+#: The conformance bit without which a request is not served.
+_SERVICE_BITS = {
+    Tag.GET_REQUEST: Conformance.GET,
+    Tag.SET_REQUEST: Conformance.SET,
+    Tag.ACTION_REQUEST: Conformance.ACTION,
+    Tag.READ_REQUEST: Conformance.READ,
+    Tag.WRITE_REQUEST: Conformance.WRITE,
+}
+_SN_BITS = (
+    Conformance.READ
+    | Conformance.WRITE
+    | Conformance.UNCONFIRMED_WRITE
+    | Conformance.INFORMATION_REPORT
+    | Conformance.PARAMETERIZED_ACCESS
+)
+_LN_BITS = Conformance.GET | Conformance.SET | Conformance.ACTION | Conformance.SELECTIVE_ACCESS
 
 
 class ActionFailure(DlmsError):
@@ -241,6 +268,7 @@ class MeterSimulator:
         self.max_pdu = max_pdu
         self.conformance = conformance or (
             Conformance.default_ln()
+            | Conformance.default_sn()
             | Conformance.GENERAL_PROTECTION
             | Conformance.DATA_NOTIFICATION
             | Conformance.ACCESS
@@ -253,6 +281,7 @@ class MeterSimulator:
                 encryption_key, authentication_key, client_system_title=system_title
             )
         self.lock = threading.Lock()
+        self._session = _Session()  # whose request is being served
         self.requests: list[bytes] = []
         #: Where the client's invocation counter is exposed to the public
         #: client (standard 0.0.43.1.0.255; tests move it to mimic vendors).
@@ -483,14 +512,64 @@ class MeterSimulator:
             )
         return DlmsData.array(entries)
 
+    def _missing(self, obis: ObisCode) -> int:
+        """Result code for an object that is not there: the logical name may
+        still exist with another class. (Same codes for GET, SET, ACTION.)"""
+        if obis == ASSOCIATION_LN or any(o == obis for _, o in self.objects):
+            return DataAccessResult.OBJECT_CLASS_INCONSISTENT
+        return DataAccessResult.OBJECT_UNDEFINED
+
+    def _association_attributes(self, session: _Session) -> dict[int, DlmsData]:
+        """The current association's object (IC 15), attribute 2 aside. The
+        secret (attribute 7) is not readable."""
+        profile = session.profile or ClientProfile()
+        context = ApplicationContext.build(session.logical_names, session.ciphered)
+        attributes = {
+            1: DlmsData.octet_string(ASSOCIATION_LN.to_bytes()),
+            3: DlmsData.structure(
+                [DlmsData.int8(session.client_sap), DlmsData.uint16(session.server_sap)]
+            ),
+            4: DlmsData.octet_string(bytes.fromhex("608574050801") + bytes([context])),
+            5: DlmsData.structure(
+                [
+                    DlmsData(
+                        DataType.BIT_STRING,
+                        [bool(int(session.conformance) >> bit & 1) for bit in range(23, -1, -1)],
+                    ),
+                    DlmsData.uint16(self.max_pdu),
+                    DlmsData.uint16(min(session.client_max_pdu, 0xFFFF)),
+                    DlmsData.uint8(6),
+                    DlmsData.int8(session.quality_of_service),
+                    DlmsData.octet_string(b""),
+                ]
+            ),
+            6: DlmsData.octet_string(
+                bytes.fromhex("60857405080200")[:6] + bytes([int(profile.mechanism)])
+            ),
+            8: DlmsData.enum(1 if session.hls_pending else 2),
+        }
+        if self._version() >= 1:
+            attributes[9] = DlmsData.octet_string(
+                next(
+                    (o.to_bytes() for c, o in self.objects if c == ClassId.SECURITY_SETUP),
+                    bytes(6),
+                )
+            )
+        return attributes
+
     def _read(
         self, cid: int, obis: ObisCode, attr: int, access=None
     ) -> DlmsData | DataAccessResult:
-        if cid == ClassId.ASSOCIATION_LN and obis == ASSOCIATION_LN and attr == 2:
-            return self.object_list()
         attrs = self.objects.get((cid, obis))
+        if cid == ClassId.ASSOCIATION_LN and obis == ASSOCIATION_LN:
+            if attr == 2:
+                return self.object_list()
+            attrs = self._association_attributes(self._session) | (attrs or {})
         if attrs is None:
-            return DataAccessResult.OBJECT_UNDEFINED
+            return DataAccessResult(self._missing(obis))
+        if attr == 0:  # attribute_0 referencing: every readable attribute
+            values = (self._read(cid, obis, a) for a in sorted(attrs))
+            return DlmsData.structure([v for v in values if isinstance(v, DlmsData)])
         if self._denied(cid, obis, attr, write=False):
             return DataAccessResult.READ_WRITE_DENIED
         value = attrs.get(attr)
@@ -502,12 +581,20 @@ class MeterSimulator:
             return value()
         return value
 
+    @classmethod
+    def _select(cls, buffer: DlmsData, access, capture=None) -> DlmsData | DataAccessResult:
+        try:
+            return cls._selected(buffer, access, capture)
+        except (TypeError, ValueError, LookupError, AttributeError):
+            return DataAccessResult.TYPE_UNMATCHED  # malformed access parameters
+
     @staticmethod
-    def _select(buffer: DlmsData, access, capture=None) -> DlmsData | DataAccessResult:
+    def _selected(buffer: DlmsData, access, capture=None) -> DlmsData | DataAccessResult:
         rows = buffer.value
         if access.selector == 2:
             frm, to, col_from, col_to = (v.value for v in access.parameters.value)
             to = len(rows) if to == 0 else to
+            frm, col_from = max(frm, 1), max(col_from, 1)  # both count from 1
             selected = rows[frm - 1 : to]
             if col_from > 1 or col_to:
                 end = None if col_to == 0 else col_to
@@ -533,9 +620,19 @@ class MeterSimulator:
     def _write(self, cid: int, obis: ObisCode, attr: int, value: DlmsData) -> DataAccessResult:
         attrs = self.objects.get((cid, obis))
         if attrs is None:
-            return DataAccessResult.OBJECT_UNDEFINED
+            if cid == ClassId.ASSOCIATION_LN and obis == ASSOCIATION_LN:
+                return DataAccessResult.READ_WRITE_DENIED
+            return DataAccessResult(self._missing(obis))
         if attr == 1 or self._denied(cid, obis, attr, write=True):
             return DataAccessResult.READ_WRITE_DENIED
+        known = lookup(cid)
+        if attr not in attrs and not (known and 1 <= attr <= len(known.attributes)):
+            return DataAccessResult.OBJECT_UNAVAILABLE
+        old = attrs.get(attr, DlmsData.null())
+        if callable(old):  # computed by the meter
+            return DataAccessResult.READ_WRITE_DENIED
+        if old.tag not in (value.tag, DataType.NULL):
+            return DataAccessResult.TYPE_UNMATCHED
         attrs[attr] = value
         return DataAccessResult.SUCCESS
 
@@ -547,10 +644,12 @@ class MeterSimulator:
             return self._handle_one(apdu, session)
 
     def _handle_one(self, apdu: bytes, session: _Session) -> bytes | None:
+        self._session = session
         try:
             return self._handle(apdu, session)
-        except DlmsError as exc:
-            log.warning("simulator rejected APDU: %s", exc)
+        except (DlmsError, ValueError, TypeError, LookupError, AttributeError) as exc:
+            # Nothing a client sends may end the connection.
+            log.warning("simulator rejected APDU: %r", exc, exc_info=not isinstance(exc, DlmsError))
             return xdlms.ExceptionResponse(1, 3).to_bytes()
 
     def handle_all(self, apdu: bytes, session: _Session) -> list[bytes]:
@@ -567,8 +666,8 @@ class MeterSimulator:
             if apdu and apdu[0] == Tag.GENERAL_BLOCK_TRANSFER and session.associated:
                 try:
                     return self._gbt_in(apdu, session)
-                except DlmsError as exc:
-                    log.warning("simulator rejected GBT block: %s", exc)
+                except (DlmsError, ValueError, TypeError, LookupError) as exc:
+                    log.warning("simulator rejected GBT block: %r", exc)
                     session.gbt = None
                     return [xdlms.ExceptionResponse(1, 3).to_bytes()]
             response = self._handle_one(apdu, session)
@@ -635,7 +734,12 @@ class MeterSimulator:
     def _handle(self, apdu: bytes, session: _Session) -> bytes | None:
         tag = apdu[0]
         if tag == Tag.AARQ:
-            return self._aarq(AARQ.from_bytes(apdu), session)
+            try:
+                aarq = AARQ.from_bytes(apdu)
+            except UnknownContextError:
+                session.associated = False
+                return AARE(ApplicationContext.LN, 1, 1, 2).to_bytes()
+            return self._aarq(aarq, session)
         if tag == Tag.RLRQ:
             rlrq = RLRQ.from_bytes(apdu)
             rlre = RLRE(0)
@@ -651,12 +755,20 @@ class MeterSimulator:
         if is_ciphered_apdu(apdu):
             from pydlms.security.ciphering import unwrap
 
+            if self.security is None:
+                return xdlms.ExceptionResponse(1, 2).to_bytes()
             try:
                 result = unwrap(self.security, apdu)
-                plain = result.plaintext
-                self.last_client_ic = max(self.last_client_ic, result.invocation_counter)
             except DlmsError:
                 return xdlms.ExceptionResponse(1, 5).to_bytes()  # deciphering error
+            plain = result.plaintext
+            # A purely signed APDU carries no counter.
+            if result.invocation_counter or apdu[0] != Tag.GENERAL_SIGNING:
+                last = self.last_client_ic
+                if self._ic_seen and result.invocation_counter <= last:  # replayed
+                    return xdlms.ExceptionResponse(1, 6, last).to_bytes()
+                self.last_client_ic = result.invocation_counter
+                self._ic_seen = True
             ciphered = True
         elif session.ciphered:
             return xdlms.ExceptionResponse(1, 1).to_bytes()
@@ -665,6 +777,8 @@ class MeterSimulator:
         response = self._service(plain, session)
         if response is None:
             return None
+        if plain[0] in (Tag.SET_REQUEST, Tag.ACTION_REQUEST) and not plain[2] & 0x40:
+            return None  # service class "unconfirmed": carried out, never answered
         if ciphered:
             return self._protect_like(apdu, response, session)
         return response
@@ -700,6 +814,11 @@ class MeterSimulator:
 
     def _service(self, plain: bytes, session: _Session) -> bytes | None:
         tag = plain[0]
+        # Services of the other referencing method, or not negotiated.
+        if session.logical_names == (tag in _SN_SERVICES) or not session.conformance & (
+            _SERVICE_BITS.get(tag, session.conformance)
+        ):
+            return xdlms.ExceptionResponse(1, 2).to_bytes()
         if tag in (Tag.READ_REQUEST, Tag.WRITE_REQUEST):
             return self._sn(plain, session)
         request = xdlms.decode_apdu(plain)
@@ -716,7 +835,7 @@ class MeterSimulator:
             if len(raw) > limit + 32 and not session.gbt_negotiated:
                 encoded = encode_data(value)
                 session.block = [encoded[i : i + limit] for i in range(0, len(encoded), limit)]
-                session.block_invoke = request.invoke_id
+                session.block_invoke, session.block_sent = request.invoke_id, 0
                 return self._next_block(1, session)
             return raw
         if isinstance(request, xdlms.GetRequestNext):
@@ -737,7 +856,7 @@ class MeterSimulator:
                 # in data blocks, like a single large value.
                 encoded = xdlms.encode_get_data_results(results)
                 session.block = [encoded[i : i + limit] for i in range(0, len(encoded), limit)]
-                session.block_invoke = request.invoke_id
+                session.block_invoke, session.block_sent = request.invoke_id, 0
                 return self._next_block(1, session)
             return raw
         if isinstance(request, xdlms.SetRequestNormal):
@@ -745,24 +864,13 @@ class MeterSimulator:
             result = self._write(a.class_id, a.instance_id, a.attribute_id, request.value)
             return xdlms.SetResponseNormal(request.invoke_id, result).to_bytes()
         if isinstance(request, xdlms.SetRequestWithFirstDatablock):
-            session.set_buffer = bytearray(request.raw_data)
-            session.pending_action = request.attribute
-            if request.last_block:
-                return self._finish_set(request.invoke_id, request.block_number, session)
-            return xdlms.SetResponseDatablock(request.invoke_id, request.block_number).to_bytes()
+            return self._set_block(request, session, request.attribute)
         if isinstance(request, xdlms.SetRequestWithDatablock):
-            session.set_buffer += request.raw_data
-            if request.last_block:
-                return self._finish_set(request.invoke_id, request.block_number, session)
-            return xdlms.SetResponseDatablock(request.invoke_id, request.block_number).to_bytes()
+            return self._set_block(request, session)
         if isinstance(request, xdlms.SetRequestWithListAndFirstDatablock):
             # No server available for testing implements choice 5; this
             # follows the single-attribute datablock exchange.
-            session.set_buffer = bytearray(request.raw_data)
-            session.pending_action = list(request.items)
-            if request.last_block:
-                return self._finish_set(request.invoke_id, request.block_number, session)
-            return xdlms.SetResponseDatablock(request.invoke_id, request.block_number).to_bytes()
+            return self._set_block(request, session, list(request.items))
         if isinstance(request, xdlms.SetRequestWithList):
             results = [
                 self._write(a.class_id, a.instance_id, a.attribute_id, v)
@@ -772,36 +880,22 @@ class MeterSimulator:
         if isinstance(request, xdlms.ActionRequestNormal):
             return self._action(request.invoke_id, request.method, request.parameters, session)
         if isinstance(request, xdlms.ActionRequestNextPblock):
-            return self._action_reply_block(request.block_number + 1, session)
+            return self._action_reply_block(request.invoke_id, request.block_number + 1, session)
         if isinstance(request, xdlms.ActionRequestWithList):
             results = []
             for method, params in request.items:
+                if session.hls_pending:
+                    results.append((ActionResult.READ_WRITE_DENIED, None))
+                    continue
                 reply = xdlms.decode_apdu(self._action_normal(request.invoke_id, method, params))
                 results.append((reply.result, reply.return_data))
             return xdlms.ActionResponseWithList(request.invoke_id, results).to_bytes()
         if isinstance(request, xdlms.ActionRequestWithFirstPblock):
-            session.action_buffer = bytearray(request.raw_data)
-            session.pending_action = request.method
-            if request.last_block:
-                return self._finish_action(request.invoke_id, session)
-            return xdlms.ActionResponseNextPblock(
-                request.invoke_id, request.block_number
-            ).to_bytes()
+            return self._action_block(request, session, request.method)
         if isinstance(request, xdlms.ActionRequestWithListAndFirstPblock):
-            session.action_buffer = bytearray(request.raw_data)
-            session.pending_action = list(request.methods)
-            if request.last_block:
-                return self._finish_action(request.invoke_id, session)
-            return xdlms.ActionResponseNextPblock(
-                request.invoke_id, request.block_number
-            ).to_bytes()
+            return self._action_block(request, session, list(request.methods))
         if isinstance(request, xdlms.ActionRequestWithPblock):
-            session.action_buffer += request.raw_data
-            if request.last_block:
-                return self._finish_action(request.invoke_id, session)
-            return xdlms.ActionResponseNextPblock(
-                request.invoke_id, request.block_number
-            ).to_bytes()
+            return self._action_block(request, session)
         if isinstance(request, xdlms.AccessRequest):
             return self._access(request, session)
         return xdlms.ExceptionResponse(2, 2).to_bytes()
@@ -878,9 +972,37 @@ class MeterSimulator:
 
         return handler
 
+    #: Cap on a value reassembled from SET or ACTION blocks.
+    MAX_LONG_VALUE = 1 << 24
+
+    def _set_block(self, request, session: _Session, target=None) -> bytes:
+        """One block of a long SET: ``target`` starts a transfer, whose blocks
+        then count up from 1. Anything else ends it with the reason."""
+        if target is not None:
+            session.pending_set, session.set_next = target, 1
+            session.set_buffer = bytearray()
+        error = None
+        if session.pending_set is None:
+            error = DataAccessResult.NO_LONG_SET_IN_PROGRESS
+        elif request.block_number != session.set_next:
+            error = DataAccessResult.DATA_BLOCK_NUMBER_INVALID
+        elif len(session.set_buffer) + len(request.raw_data) > self.MAX_LONG_VALUE:
+            error = DataAccessResult.LONG_SET_ABORTED
+        if error is not None:
+            session.pending_set = None
+            return xdlms.SetResponseLastDatablock(
+                request.invoke_id, error, request.block_number
+            ).to_bytes()
+        session.set_buffer += request.raw_data
+        session.set_next += 1
+        if request.last_block:
+            return self._finish_set(request.invoke_id, request.block_number, session)
+        return xdlms.SetResponseDatablock(request.invoke_id, request.block_number).to_bytes()
+
     def _finish_set(self, invoke_id, block_number, session):
-        if isinstance(session.pending_action, list):  # with-list (choice 5)
-            items = session.pending_action
+        target, session.pending_set = session.pending_set, None
+        if isinstance(target, list):  # with-list (choice 5)
+            items = target
             values = xdlms.decode_data_list(bytes(session.set_buffer))
             if len(values) != len(items):
                 return xdlms.ExceptionResponse(2, 2).to_bytes()
@@ -891,14 +1013,40 @@ class MeterSimulator:
             return xdlms.SetResponseLastDatablockWithList(
                 invoke_id, results, block_number
             ).to_bytes()
-        value, _ = decode_data(bytes(session.set_buffer))
-        a = session.pending_action
-        result = self._write(a.class_id, a.instance_id, a.attribute_id, value)
+        value, end = decode_data(bytes(session.set_buffer))
+        a = target
+        if end != len(session.set_buffer):
+            result = DataAccessResult.TYPE_UNMATCHED
+        else:
+            result = self._write(a.class_id, a.instance_id, a.attribute_id, value)
         return xdlms.SetResponseLastDatablock(invoke_id, result, block_number).to_bytes()
 
+    def _action_block(self, request, session: _Session, target=None) -> bytes:
+        """One block of a long ACTION request, like :meth:`_set_block`."""
+        if target is not None:
+            session.pending_action, session.action_next = target, 1
+            session.action_buffer = bytearray()
+        error = None
+        if session.pending_action is None:
+            error = ActionResult.NO_LONG_ACTION_IN_PROGRESS
+        elif (
+            request.block_number != session.action_next
+            or len(session.action_buffer) + len(request.raw_data) > self.MAX_LONG_VALUE
+        ):
+            error = ActionResult.LONG_ACTION_ABORTED
+        if error is not None:
+            session.pending_action = None
+            return xdlms.ActionResponseNormal(request.invoke_id, error).to_bytes()
+        session.action_buffer += request.raw_data
+        session.action_next += 1
+        if request.last_block:
+            return self._finish_action(request.invoke_id, session)
+        return xdlms.ActionResponseNextPblock(request.invoke_id, request.block_number).to_bytes()
+
     def _finish_action(self, invoke_id, session):
-        if isinstance(session.pending_action, list):  # with-list (choice 5)
-            methods = session.pending_action
+        target, session.pending_action = session.pending_action, None
+        if isinstance(target, list):  # with-list (choice 5)
+            methods = target
             params = xdlms.decode_data_list(bytes(session.action_buffer))
             if len(params) != len(methods):
                 return xdlms.ExceptionResponse(2, 2).to_bytes()
@@ -908,13 +1056,22 @@ class MeterSimulator:
                 results.append((reply.result, reply.return_data))
             return xdlms.ActionResponseWithList(invoke_id, results).to_bytes()
         params, _ = decode_data(bytes(session.action_buffer))
-        return self._action(invoke_id, session.pending_action, params, session)
+        return self._action(invoke_id, target, params, session)
 
     def _next_block(self, number: int, session: _Session) -> bytes:
-        if not 1 <= number <= len(session.block):
+        error = None
+        if not session.block:
+            error = DataAccessResult.NO_LONG_GET_IN_PROGRESS
+        elif number not in (session.block_sent, session.block_sent + 1) or not (
+            1 <= number <= len(session.block)
+        ):
+            error = DataAccessResult.DATA_BLOCK_NUMBER_INVALID
+        if error is not None:  # ends the transfer; a repeat of the last block is fine
+            session.block = []
             return xdlms.GetResponseWithDatablock(
-                session.block_invoke, True, number, error=DataAccessResult.DATA_BLOCK_NUMBER_INVALID
+                session.block_invoke, True, number, error=error
             ).to_bytes()
+        session.block_sent = number
         last = number == len(session.block)
         return xdlms.GetResponseWithDatablock(
             session.block_invoke, last, number, raw_data=session.block[number - 1]
@@ -927,6 +1084,8 @@ class MeterSimulator:
             1,
         ):
             return self._hls_reply(invoke_id, params, session)
+        if session.hls_pending:  # nothing but the reply until the client is authenticated
+            return xdlms.ActionResponseNormal(invoke_id, ActionResult.READ_WRITE_DENIED).to_bytes()
         raw = self._action_normal(invoke_id, method, params)
         limit = min(self.max_pdu, session.client_max_pdu) - 32
         reply = xdlms.decode_apdu(raw)
@@ -941,13 +1100,18 @@ class MeterSimulator:
             encoded = encode_data(reply.return_data.data)
             session.action_reply = [encoded[i : i + limit] for i in range(0, len(encoded), limit)]
             session.action_reply_invoke = invoke_id
-            return self._action_reply_block(1, session)
+            return self._action_reply_block(invoke_id, 1, session)
         return raw
 
-    def _action_reply_block(self, number: int, session: _Session) -> bytes:
-        if not 1 <= number <= len(session.action_reply):
+    def _action_reply_block(self, invoke_id, number: int, session: _Session) -> bytes:
+        if not session.action_reply:
             return xdlms.ActionResponseNormal(
-                session.action_reply_invoke, ActionResult.DATA_BLOCK_UNAVAILABLE
+                invoke_id, ActionResult.NO_LONG_ACTION_IN_PROGRESS
+            ).to_bytes()
+        if not 1 <= number <= len(session.action_reply):
+            session.action_reply = []
+            return xdlms.ActionResponseNormal(
+                invoke_id, ActionResult.LONG_ACTION_ABORTED
             ).to_bytes()
         return xdlms.ActionResponseWithPblock(
             session.action_reply_invoke,
@@ -963,34 +1127,53 @@ class MeterSimulator:
         if fn is None and (method.class_id, method.instance_id) in self.objects:
             fn = self._default_method(method)
         if fn is None:
-            return xdlms.ActionResponseNormal(invoke_id, ActionResult.OBJECT_UNAVAILABLE).to_bytes()
+            known = (method.class_id, method.instance_id) in self.objects
+            result = (
+                ActionResult.OBJECT_UNAVAILABLE
+                if known
+                else ActionResult(int(self._missing(method.instance_id)))
+            )
+            return xdlms.ActionResponseNormal(invoke_id, result).to_bytes()
         try:
             result = fn(self, params)
         except ActionFailure as failure:
             return xdlms.ActionResponseNormal(invoke_id, failure.result).to_bytes()
+        except (TypeError, ValueError, LookupError, AttributeError) as exc:
+            log.debug("simulator: unusable method parameters: %r", exc)
+            return xdlms.ActionResponseNormal(invoke_id, ActionResult.TYPE_UNMATCHED).to_bytes()
         data = None if result is None else xdlms.GetDataResult(data=result)
         return xdlms.ActionResponseNormal(invoke_id, ActionResult.SUCCESS, data).to_bytes()
 
     # -- association ----------------------------------------------------------------
-    def _aarq(self, aarq: AARQ, session: _Session) -> bytes:
+    def _aarq(self, aarq: AARQ, session: _Session) -> bytes | None:
         profile = self.clients.get(session.client_sap)
         context = aarq.application_context
-        mech = Mechanism(aarq.mechanism or 0)
+        session.associated = False
 
-        def reject(diagnostic: int, result: int = 1) -> bytes:
-            return AARE(context, result, 1, diagnostic).to_bytes()
+        def reject(diagnostic: int, source: int = 1) -> bytes:
+            return AARE(context, 1, source, diagnostic).to_bytes()
 
+        if not aarq.version1:
+            return reject(2, source=2)  # acse-service-provider: no-common-acse-version
         if profile is None:
             return reject(1)
         if context.ciphered != profile.ciphered:
             return reject(2)
-        if mech != profile.mechanism:
+        if aarq.mechanism is None and profile.mechanism:
+            return reject(12)  # authentication-mechanism-name-required
+        mech = Mechanism(profile.mechanism)
+        if (aarq.mechanism or 0) != mech:
             return reject(11)
         if mech == Mechanism.LLS and aarq.calling_authentication_value != profile.secret:
             return reject(13)
         user_info = aarq.user_information
         session.dedicated = False
+        if not user_info:
+            return reject(1)
         if context.ciphered:
+            # The system title: anything but 8 octets cannot be one.
+            if len(aarq.calling_ap_title or b"") != 8:
+                return reject(3)
             from pydlms.axdr import decode_length
             from pydlms.security.ciphering import unwrap
 
@@ -1001,14 +1184,33 @@ class MeterSimulator:
                 # Like real meters: refuse a stale counter and report ours.
                 return xdlms.ExceptionResponse(1, 6, last).to_bytes()
             self.security.server_system_title = aarq.calling_ap_title
-            result = unwrap(self.security, user_info)
+            try:
+                result = unwrap(self.security, user_info)
+            except DlmsError:
+                return xdlms.ExceptionResponse(1, 5).to_bytes()
             user_info = result.plaintext
             self.last_client_ic = result.invocation_counter
             self._ic_seen = True
         initiate = InitiateRequest.from_bytes(user_info)
+        negotiated = self.conformance & initiate.conformance
+        # Only the services of the referencing method in use are on offer.
+        negotiated &= ~(_SN_BITS if context.logical_names else _LN_BITS)
+        error = None  # InitiateError
         if initiate.dlms_version < 6:
+            error = 1  # dlms-version-too-low
+        elif not negotiated:
+            error = 2  # incompatible-conformance
+        elif 0 < initiate.max_receive_pdu_size < 12:
+            error = 3  # pdu-size-too-short
+        elif initiate.dedicated_key and not context.ciphered:
+            error = 4  # refused-by-the-VDE-handler: the key has no use here
+        if error is not None:
             return AARE(
-                context, 1, 1, 1, user_information=xdlms.ConfirmedServiceError(1, 6, 1).to_bytes()
+                context,
+                1,
+                1,
+                1,
+                user_information=xdlms.ConfirmedServiceError(1, 6, error).to_bytes(),
             ).to_bytes()
         if initiate.dedicated_key:
             self.security.set_dedicated_key(initiate.dedicated_key)
@@ -1017,12 +1219,13 @@ class MeterSimulator:
         session.ciphered = context.ciphered
         session.logical_names = context.logical_names
         session.client_max_pdu = initiate.max_receive_pdu_size or 0xFFFF
-        session.gbt_negotiated = bool(
-            self.conformance & initiate.conformance & Conformance.GENERAL_BLOCK_TRANSFER
-        )
-        session.access_negotiated = bool(
-            self.conformance & initiate.conformance & Conformance.ACCESS
-        )
+        session.conformance = negotiated
+        session.block = []
+        session.action_reply = []
+        session.pending_set = session.pending_action = None
+        session.gbt_negotiated = bool(negotiated & Conformance.GENERAL_BLOCK_TRANSFER)
+        session.access_negotiated = bool(negotiated & Conformance.ACCESS)
+        session.quality_of_service = initiate.quality_of_service or 0
         session.gbt = None
         session.associated = True
         session.hls_pending = mech.is_hls
@@ -1030,11 +1233,14 @@ class MeterSimulator:
         session.client_title = aarq.calling_ap_title
         session.stoc = os.urandom(default_challenge_length(mech)) if mech.is_hls else b""
         response = InitiateResponse(
-            self.conformance & initiate.conformance,
+            negotiated,
             self.max_pdu,
             vaa_name=0x0007 if context.logical_names else 0xFA00,
+            quality_of_service=initiate.quality_of_service,
         ).to_bytes()
         session.initiate_response = response
+        if not initiate.response_allowed:  # an unconfirmed association
+            return None
         if context.ciphered:
             from pydlms.security.ciphering import wrap
             from pydlms.security.suites import SecurityControl, SecurityPolicy
@@ -1059,6 +1265,7 @@ class MeterSimulator:
             mechanism=int(mech) or None,
             responding_authentication_value=session.stoc or None,
             user_information=response,
+            protocol_version=aarq.protocol_version,
         ).to_bytes()
 
     def _ciphered_rlre(self, rlrq: RLRQ, session: _Session) -> RLRE:
@@ -1091,7 +1298,7 @@ class MeterSimulator:
             return xdlms.ActionResponseNormal(invoke_id, ActionResult.READ_WRITE_DENIED).to_bytes()
         reply = bytes(params.value)
         profile = session.profile
-        mech = profile.mechanism
+        mech = Mechanism(profile.mechanism)
         secret = profile.secret or b""
         st_c = session.client_title
         st_s = self.system_title
@@ -1229,6 +1436,9 @@ class MeterSimulator:
                     results.append(sn.ReadResult(error=DataAccessResult.OBJECT_UNDEFINED))
                     continue
                 key, offset = found
+                if session.hls_pending and (key, offset) != ("assoc", 0x58):
+                    results.append(sn.ReadResult(error=DataAccessResult.READ_WRITE_DENIED))
+                    continue
                 if key == "assoc":
                     if offset == 0x08:
                         results.append(sn.ReadResult(data=self.sn_object_list()))

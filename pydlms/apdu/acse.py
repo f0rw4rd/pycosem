@@ -27,6 +27,7 @@ from pydlms.exceptions import DecodeError
 
 __all__ = [
     "ApplicationContext",
+    "UnknownContextError",
     "AcseServiceUserDiagnostic",
     "AcseServiceProviderDiagnostic",
     "AARQ",
@@ -40,6 +41,10 @@ __all__ = [
 
 _CONTEXT_PREFIX = bytes.fromhex("60857405080101")[:-1]  # 2.16.756.5.8.1.
 _MECHANISM_PREFIX = bytes.fromhex("608574050802")  # 2.16.756.5.8.2.
+
+
+class UnknownContextError(DecodeError):
+    """The application-context-name is none of the four COSEM contexts."""
 
 
 class ApplicationContext(enum.IntEnum):
@@ -137,11 +142,11 @@ def _oid_context(value: bytes) -> ApplicationContext:
         raise DecodeError("application-context-name is not an OBJECT IDENTIFIER")
     oid = inner[0][1]
     if len(oid) != 7 or oid[:6] != _CONTEXT_PREFIX:
-        raise DecodeError(f"unknown application context OID {oid.hex()}")
+        raise UnknownContextError(f"unknown application context OID {oid.hex()}")
     try:
         return ApplicationContext(oid[6])
     except ValueError:
-        raise DecodeError(f"unknown application context id {oid[6]}") from None
+        raise UnknownContextError(f"unknown application context id {oid[6]}") from None
 
 
 def _context_bytes(context: ApplicationContext) -> bytes:
@@ -186,9 +191,21 @@ class AARQ:
     calling_authentication_value: bytes | None = None
     calling_ap_title: bytes | None = None
     calling_ae_qualifier: bytes | None = None
+    #: Content of the protocol-version BIT STRING (count of unused bits, then
+    #: the bits); None: absent, which means version1.
+    protocol_version: bytes | None = None
+
+    @property
+    def version1(self) -> bool:
+        """Whether the caller supports ACSE version1 (bit 0)."""
+        v = self.protocol_version
+        return v is None or (len(v) > 1 and bool(v[1] & 0x80))
 
     def to_bytes(self) -> bytes:
-        body = _context_bytes(self.application_context)
+        body = b""
+        if self.protocol_version is not None:
+            body += ber_tlv(0x80, self.protocol_version)
+        body += _context_bytes(self.application_context)
         if self.calling_ap_title is not None:
             body += ber_tlv(0xA6, ber_tlv(0x04, self.calling_ap_title))
         if self.calling_ae_qualifier is not None:
@@ -206,7 +223,9 @@ class AARQ:
     def from_bytes(cls, data: bytes) -> AARQ:
         aarq = cls()
         for tag, value in _unwrap_outer(data, 0x60, "AARQ"):
-            if tag == 0xA1:
+            if tag == 0x80:
+                aarq.protocol_version = value
+            elif tag == 0xA1:
                 aarq.application_context = _oid_context(value)
             elif tag == 0xA6:
                 aarq.calling_ap_title = _octet_string_in(value, "calling-AP-title")
@@ -232,6 +251,7 @@ class AARE:
     mechanism: int | None = None
     responding_authentication_value: bytes | None = None
     user_information: bytes = b""
+    protocol_version: bytes | None = None
 
     @property
     def accepted(self) -> bool:
@@ -249,7 +269,10 @@ class AARE:
             return str(self.diagnostic)
 
     def to_bytes(self) -> bytes:
-        body = _context_bytes(self.application_context)
+        body = b""
+        if self.protocol_version is not None:
+            body += ber_tlv(0x80, self.protocol_version)
+        body += _context_bytes(self.application_context)
         body += ber_tlv(0xA2, ber_tlv(0x02, bytes([self.result])))
         body += ber_tlv(
             0xA3, ber_tlv(0xA0 | self.diagnostic_source, ber_tlv(0x02, bytes([self.diagnostic])))
@@ -274,7 +297,9 @@ class AARE:
         result = None
         source, diagnostic = 1, 0
         for tag, value in _unwrap_outer(data, 0x61, "AARE"):
-            if tag == 0xA1:
+            if tag == 0x80:
+                fields["protocol_version"] = value
+            elif tag == 0xA1:
                 context = _oid_context(value)
             elif tag == 0xA2:
                 result = _integer_in(value)

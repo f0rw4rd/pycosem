@@ -304,7 +304,7 @@ def test_action_many_against_the_simulator_uses_choice_5(sim):
         start = len(sim.requests)
         out = m.action_many(items)
         sent = sim.requests[start:]
-    assert out == [DlmsData.uint16(1), DlmsData.uint16(2), ActionResult.OBJECT_UNAVAILABLE]
+    assert out == [DlmsData.uint16(1), DlmsData.uint16(2), ActionResult.OBJECT_UNDEFINED]
     assert seen == [DlmsData.uint8(1), long_params]
     assert all(len(r) <= limit for r in sent)
     assert sum(r[:2] == b"\xc3\x05" for r in sent) == 1

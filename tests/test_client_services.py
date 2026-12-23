@@ -155,7 +155,7 @@ def test_action_many(meter):
         )
         assert results[0].value == 41
         assert results[1] is None
-        assert results[2] == ActionResult.OBJECT_UNAVAILABLE
+        assert results[2] == ActionResult.OBJECT_UNDEFINED
         assert results[3] is None
         assert m.get("0.0.96.3.10.255", ClassId.DISCONNECT_CONTROL, 2).value is False
     assert sent(meter, bytes([Tag.ACTION_REQUEST, 3])) == 1
