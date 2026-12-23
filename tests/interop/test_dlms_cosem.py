@@ -183,7 +183,7 @@ COUNTS = {
     "data": {"agree": 599, "unsupported": 21, "disagree": 1, "only-oracle-rejects": 1},
     "encode-data": {"agree": 569, "unsupported": 32, "disagree": 3, "only-oracle-rejects": 18},
     "apdu": {
-        "agree": 259,
+        "agree": 263,
         "unsupported": 60,
         "disagree": 17,
         "only-oracle-rejects": 60,

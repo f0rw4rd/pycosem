@@ -174,7 +174,7 @@ COUNTS = {
     "data": {"agree": 620, "unsupported": 1, "only-oracle-rejects": 1},
     "encode-data": {"agree": 612, "unsupported": 7, "disagree": 1, "only-oracle-rejects": 2},
     "apdu": {
-        "agree": 326,
+        "agree": 330,
         "unsupported": 7,
         "disagree": 4,
         "only-oracle-rejects": 58,
@@ -615,15 +615,6 @@ def _reverse(mode: str):
     return meter, [json.loads(line) for line in out.stdout.splitlines()]
 
 
-#: Attributes Gurux's client asks for that the simulator does not hold: the
-#: simulator answers object-unavailable (Data-Access-Result 11).
-UNHELD = {("0.0.1.0.0.255", 8, a) for a in (4, 5, 6, 7, 8, 9)} | {
-    ("0.0.96.3.10.255", 70, 4),
-    *(("1.0.99.1.0.255", 7, a) for a in (6, 8)),
-    # The example push setup holds only push_object_list (attribute 2).
-    *(("0.0.25.9.0.255", 40, a) for a in (3, 4, 5, 6, 7)),
-}
-
 #: Attributes the simulator sends as held but Gurux's client fails to parse.
 #: Compact data capture_objects: GXDLMSCompactData.SetCaptureObjects demands
 #: 5-element definitions (with a restriction) for class version 1, while
@@ -644,14 +635,15 @@ def test_reverse_gurux_client_reads_simulator(oracle, mode):
     assert listing["ok"]
     assert {(o["ln"], o["class_id"]) for o in listing["objects"]} == {
         (str(obis), cid) for cid, obis in meter.objects
-    }
+    } | {("0.0.40.0.0.255", 15)}
     for s in (s for s in steps if s["step"] == "read"):
         key = (s["ln"], s["class_id"], s["attribute"])
+        if s["class_id"] == 15:  # made for each association; its secret is not readable
+            assert s["ok"] is (s["attribute"] != 7), s
+            continue
         held = meter.objects[(s["class_id"], ObisCode.parse(s["ln"]))]
         if s["attribute"] == 1:
             assert s["raw"] == "0906" + ObisCode.parse(s["ln"]).to_bytes().hex(), key
-        elif key in UNHELD:
-            assert s == {**s, "ok": False, "data_access_result": 11}, key
         elif key in PARSE_FAILS:
             assert not s["ok"] and PARSE_FAILS[key] in s["error"], key
             assert s["raw"] == encode_data(held[s["attribute"]]).hex(), key
