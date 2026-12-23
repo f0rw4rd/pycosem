@@ -69,6 +69,9 @@ tables are **not** copied in:
   unit table and interface-class ids are "All Rights Reserved" to DLMS UA and
   are **not** redistributed; `pydlms` ships only a hand-authored factual table.
   Confirm redistribution terms with DLMS UA before the first public release.
+- **GXDLMSDirector** (GPL-2.0-only) - its conformance tests, built in a
+  container by `tests/integration/gurux_ctt/` and run against the simulator
+  over TCP. `Runner.cs` there is compiled into it. Nothing is shipped.
 - **gurux-dlms** (GPL-2.0-only) and **Gurux.DLMS.Simulator.Net** (GPL-2.0 /
   commercial) — used only as a black-box interop/CI target and as a
   behavioural reference (HLS argument order, mechanism-2 convention, SN method
