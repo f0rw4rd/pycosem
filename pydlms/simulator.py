@@ -1,6 +1,7 @@
 """A small DLMS/COSEM meter simulator (server side), for tests and debugging.
 
-Not a conformance-tested server: it implements just enough of the server role
+Not a certified server, though the Gurux conformance tests run against it
+(``tests/integration/gurux_ctt``): it implements just enough of the server role
 to exercise every client feature end to end without hardware:
 
 * AARQ/AARE with no security, LLS, HLS MD5/SHA-1/SHA-256/GMAC, ciphered
