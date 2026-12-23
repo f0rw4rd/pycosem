@@ -71,7 +71,15 @@ class AuthenticationError(SecurityError):
 
 
 class ReplayError(SecurityError):
-    """An invocation counter was stale (inbound) or would be reused (outbound)."""
+    """An invocation counter was stale (inbound) or would be reused (outbound).
+
+    ``last_counter`` is the last one accepted under that key, if that is what
+    the refused one was compared with.
+    """
+
+    def __init__(self, message: str, last_counter: int | None = None):
+        super().__init__(message)
+        self.last_counter = last_counter
 
 
 class KeyMissingError(SecurityError):

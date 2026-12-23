@@ -366,7 +366,8 @@ class SecurityContext:
                 if self.replay_protection:
                     raise ReplayError(
                         f"stale invocation counter {ic} from {system_title.hex()} "
-                        f"({key} key, last {last})"
+                        f"({key} key, last {last})",
+                        last_counter=last,
                     )
                 log.warning(
                     "accepting stale IC %d from %s (replay protection off)", ic, system_title.hex()

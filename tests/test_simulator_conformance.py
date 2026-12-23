@@ -19,6 +19,7 @@ from pydlms.hdlc.framing import (
 )
 from pydlms.security.ciphering import wrap
 from pydlms.security.context import SecurityContext
+from pydlms.security.general import KeyInfo, wrap_general_ciphering
 from pydlms.simulator import HdlcServer, _Session, example_meter
 
 PF = 0x10
@@ -246,3 +247,58 @@ def test_exception_response_to_a_ciphered_request_is_plain():
     sim.security.server_system_title = b"CLIENT01"  # as an AARQ would
     write = wrap(client, bytes.fromhex("060102FA100110001E"))
     assert sim.handle(write, session) == bytes.fromhex("D80102")
+
+
+def test_each_key_has_its_own_invocation_counter():
+    key = bytes(16)
+    sim = example_meter(encryption_key=key, authentication_key=key)
+    sim.security.server_system_title = b"CLIENT01"
+    session = _Session(client_sap=16, associated=True, ciphered=True)
+    client = SecurityContext(key, key, client_system_title=b"CLIENT01")
+    dedicated = bytes(range(16))
+    sim.security.set_dedicated_key(dedicated)
+    get = bytes.fromhex("C001C1 0008 0000010000FF 03 00")
+
+    def ask(ic, **kw):
+        client._next_ic = ic
+        apdu = wrap(client, get, **kw)
+        reply = sim.handle(apdu, session)
+        return reply.hex() if reply[0] == 0xD8 else hex(reply[0])
+
+    assert ask(100) == "0xcc"
+    assert ask(100) == "d8010600000064"
+    client.set_dedicated_key(dedicated)
+    session.dedicated = True
+    assert ask(1, dedicated=True) == "0xd4"  # below 100, but of another key
+    assert ask(1, dedicated=True) == "d8010600000001"
+    assert not ask(101).startswith("d8")  # the global key goes on from 100
+
+
+def test_wrapped_key_starts_its_own_counter():
+    key = bytes(16)
+    sim = example_meter(encryption_key=key, authentication_key=key)
+    sim.security.server_system_title = b"CLIENT01"
+    sim.security.master_key = key
+    session = _Session(client_sap=16, associated=True, ciphered=True)
+    client = SecurityContext(key, key, client_system_title=b"CLIENT01", master_key=key)
+    get = bytes.fromhex("C001C1 0008 0000010000FF 03 00")
+    client._next_ic = 100
+    assert sim.handle(wrap(client, get), session)[0] == 0xCC
+    client._next_ic = 1
+    title = sim.security.client_system_title
+    request = wrap_general_ciphering(client, get, title, KeyInfo("wrapped"))
+    assert sim.handle(request, session)[0] != 0xD8
+    assert sim.handle(request, session) == bytes.fromhex("D8010600000001")
+
+
+def test_nothing_is_served_before_hls_authentication_completes():
+    sim, session = example_meter(), _Session(client_sap=16, associated=True)
+    session.hls_pending = True
+    relay = next(v for (cid, _), v in sim.objects.items() if cid == 70)
+    disconnect = "C301C1 0046 000060030AFF 01 01 0F00"
+    assert sim.handle(bytes.fromhex(disconnect), session) == bytes.fromhex("C701C10300")
+    assert relay[2].value is True
+    session.logical_names = False
+    clock = next(b for (cid, _), b in sim.base_names.items() if cid == 8)
+    read = bytes.fromhex("050102") + (clock + 0x10).to_bytes(2, "big")
+    assert sim.handle(read, session) == bytes.fromhex("0C010103")

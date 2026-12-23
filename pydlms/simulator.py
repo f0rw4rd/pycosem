@@ -52,7 +52,7 @@ from pydlms.cosem.enums import ActionResult, DataAccessResult, DataType
 from pydlms.cosem.interface_classes import ClassId, lookup
 from pydlms.cosem.time import CosemDateTime
 from pydlms.debug import get_logger
-from pydlms.exceptions import DecodeError, DlmsError, FramingError, ProtocolError
+from pydlms.exceptions import DecodeError, DlmsError, FramingError, ProtocolError, ReplayError
 from pydlms.hdlc.address import HdlcAddress
 from pydlms.hdlc.connection import HdlcParameters, max_window
 from pydlms.hdlc.framing import (
@@ -792,16 +792,14 @@ class MeterSimulator:
                 return xdlms.ExceptionResponse(1, 2).to_bytes()
             try:
                 result = unwrap(self.security, apdu)
+            except ReplayError as exc:
+                if exc.last_counter is None:  # an exact repeat of a signed APDU
+                    return xdlms.ExceptionResponse(1, 5).to_bytes()
+                return xdlms.ExceptionResponse(1, 6, exc.last_counter).to_bytes()
             except DlmsError:
                 return xdlms.ExceptionResponse(1, 5).to_bytes()  # deciphering error
             plain = result.plaintext
-            # A purely signed APDU carries no counter.
-            if result.invocation_counter or apdu[0] != Tag.GENERAL_SIGNING:
-                last = self.last_client_ic
-                if self._ic_seen and result.invocation_counter <= last:  # replayed
-                    return xdlms.ExceptionResponse(1, 6, last).to_bytes()
-                self.last_client_ic = result.invocation_counter
-                self._ic_seen = True
+            self.last_client_ic = max(self.last_client_ic, result.invocation_counter)
             ciphered = True
         elif session.ciphered:
             return xdlms.ExceptionResponse(1, 1).to_bytes()
