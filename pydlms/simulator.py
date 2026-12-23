@@ -51,7 +51,7 @@ from pydlms.cosem.enums import ActionResult, DataAccessResult, DataType
 from pydlms.cosem.interface_classes import ClassId, lookup
 from pydlms.cosem.time import CosemDateTime
 from pydlms.debug import get_logger
-from pydlms.exceptions import DlmsError, FramingError, ProtocolError
+from pydlms.exceptions import DecodeError, DlmsError, FramingError, ProtocolError
 from pydlms.hdlc.address import HdlcAddress
 from pydlms.hdlc.connection import HdlcParameters, max_window
 from pydlms.hdlc.framing import (
@@ -472,7 +472,10 @@ class MeterSimulator:
         for attr in sorted(
             set(attributes) | {a for c, o, a in self.attribute_access if (c, o) == (cid, obis)}
         ):
-            mode = self.attribute_access.get((cid, obis, attr), 1 if attr == 1 else 3)
+            default = 1 if attr == 1 else 3
+            if (cid, obis) == (ClassId.ASSOCIATION_LN, ASSOCIATION_LN):
+                default = 0 if attr == 7 else 1  # nobody reads the secret
+            mode = self.attribute_access.get((cid, obis, attr), default)
             if mode is None:
                 continue
             selectors = (1, 2) if cid == ClassId.PROFILE_GENERIC and attr == 2 else None
@@ -503,7 +506,12 @@ class MeterSimulator:
                         DlmsData.uint16(ClassId.ASSOCIATION_LN),
                         DlmsData.uint8(self.association_version),
                         DlmsData.octet_string(ASSOCIATION_LN.to_bytes()),
-                        self.access_rights(ClassId.ASSOCIATION_LN, ASSOCIATION_LN, {1, 2}, {1}),
+                        self.access_rights(
+                            ClassId.ASSOCIATION_LN,
+                            ASSOCIATION_LN,
+                            range(1, 10 if self.association_version else 9),
+                            {1},
+                        ),
                     ]
                 )
             )
@@ -673,7 +681,8 @@ class MeterSimulator:
         except (DlmsError, ValueError, TypeError, LookupError, AttributeError) as exc:
             # Nothing a client sends may end the connection.
             log.warning("simulator rejected APDU: %r", exc, exc_info=not isinstance(exc, DlmsError))
-            return xdlms.ExceptionResponse(1, 3).to_bytes()
+            # service-not-supported if it is no request at all, else other-reason
+            return xdlms.ExceptionResponse(1, 2 if isinstance(exc, DecodeError) else 3).to_bytes()
 
     def handle_all(self, apdu: bytes, session: _Session) -> list[bytes]:
         """Every APDU to send for ``apdu``, in order: what the server loops use.
@@ -2499,6 +2508,7 @@ def example_meter(**kw) -> MeterSimulator:
     import datetime as dt
 
     sim = MeterSimulator(**kw)
+    sim.association_version = 1
     sim.add_object(
         ClassId.DATA,
         "0.0.96.1.0.255",
@@ -2533,7 +2543,17 @@ def example_meter(**kw) -> MeterSimulator:
     sim.add_object(
         ClassId.CLOCK,
         "0.0.1.0.0.255",
-        {2: DlmsData.octet_string(now.to_bytes()), 3: DlmsData.int16(-60)},
+        {
+            2: DlmsData.octet_string(now.to_bytes()),
+            3: DlmsData.int16(-60),
+            4: DlmsData.uint8(0x80),  # status: daylight saving active
+            # Last Sunday of March 02:00 and of October 03:00, every year.
+            5: DlmsData.octet_string(bytes.fromhex("FFFF03FE0702000000FFC400")),
+            6: DlmsData.octet_string(bytes.fromhex("FFFF0AFE0703000000FF8880")),
+            7: DlmsData.int8(60),
+            8: DlmsData.boolean(True),
+            9: DlmsData.enum(1),  # internal crystal
+        },
         base_name=0x2000,
     )
     rows = []
@@ -2572,7 +2592,16 @@ def example_meter(**kw) -> MeterSimulator:
             ),
             4: DlmsData.uint32(900),
             5: DlmsData.enum(1),  # sort_method FIFO
+            6: DlmsData.structure(  # sort_object: none
+                [
+                    DlmsData.uint16(0),
+                    DlmsData.octet_string(bytes(6)),
+                    DlmsData.int8(0),
+                    DlmsData.uint16(0),
+                ]
+            ),
             7: DlmsData.uint32(96),
+            8: DlmsData.uint32(96),
         },
         version=1,
         base_name=0x3000,
@@ -2614,7 +2643,7 @@ def example_meter(**kw) -> MeterSimulator:
     sim.add_object(
         ClassId.DISCONNECT_CONTROL,
         "0.0.96.3.10.255",
-        {2: DlmsData.boolean(True), 3: DlmsData.enum(1)},
+        {2: DlmsData.boolean(True), 3: DlmsData.enum(1), 4: DlmsData.enum(0)},
         base_name=0x4000,
     )
     # Push setup (IC 40, Blue Book): push_object_list is attribute 2; the
@@ -2636,7 +2665,14 @@ def example_meter(**kw) -> MeterSimulator:
                     )
                     for cid, name, attr in EXAMPLE_PUSH_OBJECTS
                 ]
-            )
+            ),
+            3: DlmsData.structure(  # TCP, no destination, A-XDR encoded APDU
+                [DlmsData.enum(0), DlmsData.octet_string(b""), DlmsData.enum(0)]
+            ),
+            4: DlmsData.array([]),
+            5: DlmsData.uint16(0),
+            6: DlmsData.uint8(0),
+            7: DlmsData.uint16(0),
         },
         base_name=0x6000,
     )
@@ -2648,6 +2684,39 @@ def example_meter(**kw) -> MeterSimulator:
         return None
 
     sim.add_method(ClassId.DISCONNECT_CONTROL, "0.0.96.3.10.255", 1, disconnect)
+
+    # What a management logical device cannot do without besides its logical
+    # device name above: the SAP assignment and its associations.
+    sim.add_object(
+        ClassId.SAP_ASSIGNMENT,
+        "0.0.41.0.0.255",
+        {
+            2: DlmsData.array(
+                [
+                    DlmsData.structure(
+                        [DlmsData.uint16(1), DlmsData.octet_string(b"PYD1000000000001")]
+                    )
+                ]
+            )
+        },
+        base_name=0x7800,
+    )
+    sim.add_object(
+        ClassId.IEC_HDLC_SETUP,
+        "0.0.22.0.0.255",
+        {
+            2: DlmsData.enum(5),  # 9600 baud
+            3: DlmsData.uint8(1),
+            4: DlmsData.uint8(1),
+            5: DlmsData.uint16(128),
+            6: DlmsData.uint16(128),
+            7: DlmsData.uint16(25),  # ms
+            8: DlmsData.uint16(120),  # s; HdlcServer goes by it
+            9: DlmsData.uint16(0x10),
+        },
+        version=1,
+        base_name=0x7900,
+    )
     return sim
 
 

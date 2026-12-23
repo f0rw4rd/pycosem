@@ -250,7 +250,7 @@ def test_read_all_and_unknown_names(meter):
 
 def test_object_list_count(meter):
     sim, client = meter
-    assert len(client.objects()) == len(sim.objects)
+    assert len(client.objects()) == len(sim.objects) + 1  # its association
 
 
 def test_sample_generator_covers_every_structure():
