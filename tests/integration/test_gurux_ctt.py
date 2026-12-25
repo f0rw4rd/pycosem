@@ -29,7 +29,8 @@ IMAGE = "pydlms-gurux-ctt"
 TESTER_FAULTS = (
     # Sends BE 10 around 17 octets, which is not valid BER.
     "T_APPL_OPEN_11 failed",
-    # Wants a GetResponse to a GetRequest choice that does not exist.
+    # Wants a GetResponse to a GetRequest choice that does not exist; Green Book
+    # ed. 5, 9.2.4 has such a request discarded or answered EXCEPTION-response.
     "T_APPL_DATA_LN_N1 failed",
     # Compares the DLMS version as text: 6 is not 06.
     "AssociationLogicalName 0.0.40.0.0.255 Get 5 is",

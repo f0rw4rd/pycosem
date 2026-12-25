@@ -37,7 +37,7 @@ these and fails on any other.
 | Finding | Cause |
 |---|---|
 | `T_APPL_OPEN_11` | Its AARQ says `BE 10` around 17 octets. With the length corrected the simulator accepts it. |
-| `T_APPL_DATA_LN_N1` | Subtest 1 sends GetRequest choice 4, which does not exist, and accepts only a GetResponse with read-write-denied. We send an exception-response. This is a difference of reading: the standard text was not at hand. |
+| `T_APPL_DATA_LN_N1` | Subtest 1 sends GetRequest choice 4, which does not exist, and accepts only a GetResponse with read-write-denied. Green Book ed. 5 (public excerpt), 9.2.4: an erroneous confirmed request is normally discarded, but the server may answer with an EXCEPTION-response. That is what we send. Later editions were not checked. |
 | Association LN `Get 5` | Compares the DLMS version as text, `6` with `06`. Follows from `PATCH_HEX`. |
 | Empty service, proposed conformance | Set the conformance to 0 and to GET, but every AARQ still proposes `62 1E 5D`. |
 | HDLC #9 | Its "unknown command" `0x94` is an I-frame; a disconnected station answers DM. |
