@@ -146,6 +146,8 @@ class WrapperLink(ApduLink):
         self.push_wports = frozenset(push_wports)
         #: WPDUs to a push wPort queued while a response was awaited.
         self.queued_pushes = 0
+        #: Octets of a WPDU whose rest had not arrived when a wait timed out.
+        self._partial = bytearray()
 
     @property
     def client_sap(self) -> int:
@@ -156,6 +158,7 @@ class WrapperLink(ApduLink):
         self.client_wport = sap
 
     def connect(self) -> None:
+        self._partial.clear()
         self.transport.open()
 
     def disconnect(self) -> None:
@@ -173,6 +176,16 @@ class WrapperLink(ApduLink):
         log.debug("wrapper TX unconfirmed %d->%d len=%d", self.client_wport, destination, len(apdu))
         self.transport.send(encode_wrapper(self.client_wport, destination, apdu))
 
+    def _fill(self, size: int, deadline: float) -> None:
+        """Read until ``size`` octets of the WPDU are there. After a time-out
+        they stay for the next call, which would otherwise take the rest of
+        this WPDU for the header of another."""
+        while len(self._partial) < size:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise DlmsTimeoutError("incomplete wrapper PDU")
+            self._partial += self.transport.recv(size - len(self._partial), remaining)
+
     def _read_wpdu(self, deadline: float, timeout: float) -> tuple[construct.Container, bytes]:
         """Read one WPDU: from the stream by its length field, or one whole
         datagram when the transport keeps datagram boundaries (UDP)."""
@@ -185,9 +198,11 @@ class WrapperLink(ApduLink):
                     return construct.Container(version=None), datagram
                 header = _AnyVersionHeader.parse(datagram[:HEADER_SIZE])
                 return header, bytes(datagram[HEADER_SIZE:])
-            header = _AnyVersionHeader.parse(self.transport.recv_exact(HEADER_SIZE, remaining))
-            remaining = deadline - time.monotonic()
-            apdu = self.transport.recv_exact(header.length, remaining) if header.length else b""
+            self._fill(HEADER_SIZE, deadline)
+            header = _AnyVersionHeader.parse(bytes(self._partial[:HEADER_SIZE]))
+            self._fill(HEADER_SIZE + header.length, deadline)
+            apdu = bytes(self._partial[HEADER_SIZE:])
+            self._partial.clear()
         except DlmsTimeoutError:
             raise DlmsTimeoutError(f"no wrapper PDU within {timeout:.1f}s") from None
         return header, apdu
