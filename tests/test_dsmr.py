@@ -77,3 +77,18 @@ def test_smarty_encrypted_frame():
     frame = wrap_general_glo(meter, telegram())
     t = decrypt_frame(frame, SecurityContext(ek, ak))
     assert t.get("1.0.1.8.1") == pytest.approx(1234.567)
+
+
+def test_gas_meter_without_a_reading_does_not_lose_the_telegram():
+    telegram = parse_telegram(
+        "/X\r\n\r\n1-0:1.8.1(000001.500*kWh)\r\n0-1:24.2.1(632525252525S)(00000.000)\r\n!"
+    )
+    values = {str(k): v for k, v in telegram.lines.items()}
+    assert values["1.0.1.8.1.255"][0].number == 1.5
+    assert values["0.1.24.2.1.255"][0].timestamp is None
+    assert values["0.1.24.2.1.255"][0].raw == "632525252525S"
+
+
+def test_obis_group_out_of_range_is_a_decode_error():
+    with pytest.raises(DecodeError):
+        parse_telegram("/X\r\n\r\n1-0:999.8.1(1)\r\n!")

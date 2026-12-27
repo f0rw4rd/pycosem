@@ -77,7 +77,10 @@ def _hex_text(raw: str) -> str:
 def _parse_value(raw: str) -> DsmrValue:
     match = _TIMESTAMP.match(raw)
     if match:
-        stamp = dt.datetime.strptime(match.group(1), "%y%m%d%H%M%S")
+        try:
+            stamp = dt.datetime.strptime(match.group(1), "%y%m%d%H%M%S")
+        except ValueError:  # 632525252525S: M-Bus device without a reading
+            return DsmrValue(raw)
         # DSMR timestamps are Dutch/Belgian local time; W = CET, S = CEST.
         offset = dt.timedelta(hours=2 if match.group(2) == "S" else 1)
         return DsmrValue(raw, timestamp=stamp.replace(tzinfo=dt.timezone(offset)))
@@ -146,7 +149,11 @@ def parse_telegram(data: bytes | str, verify_crc: bool = True) -> DsmrTelegram:
             values = [DsmrValue(v) for v in groups]
         else:
             values = [_parse_value(v) for v in groups]
-        telegram.lines[ObisCode(a, b, c, d, e, 255)] = values
+        try:
+            obis = ObisCode(a, b, c, d, e, 255)
+        except ValueError as exc:
+            raise DecodeError(f"malformed DSMR line: {line!r}") from exc
+        telegram.lines[obis] = values
     return telegram
 
 
