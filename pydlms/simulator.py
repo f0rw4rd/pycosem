@@ -849,16 +849,20 @@ class MeterSimulator:
         pdu = min(self.max_pdu, session.client_max_pdu)
         # A PDU too small for the usual 32 octets of headers and protection
         # still holds a block header (10) and some data; 12 is the least.
-        return pdu - 32 if pdu >= 64 else max(pdu - 10, 1)
+        # Protection takes 19: tag, length, security header, GCM tag.
+        return pdu - 32 if pdu >= 64 else max(pdu - (29 if session.ciphered else 10), 1)
 
     def _too_long(self, raw: bytes, session: _Session) -> bool:
-        return not session.gbt_negotiated and len(raw) > min(self.max_pdu, session.client_max_pdu)
+        size = len(raw) + (21 if session.ciphered else 0)  # protection
+        return not session.gbt_negotiated and size > min(self.max_pdu, session.client_max_pdu)
 
     @staticmethod
     def _offered(plain: bytes, session: _Session) -> bool:
         """Whether the request is a service, and a variant of it, that this
         association negotiated."""
         tag = plain[0]
+        if tag in _VARIANT_BITS and len(plain) < (13 if plain[:2] == b"\xc0\x01" else 3):
+            raise DecodeError(f"truncated request: {plain.hex()}")
         if session.logical_names == (tag in _SN_SERVICES):
             return False  # of the other referencing method
         needed = _SERVICE_BITS.get(tag, Conformance(0))

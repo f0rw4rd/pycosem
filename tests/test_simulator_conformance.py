@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from pydlms.cosem.data import DlmsData
 from pydlms.hdlc.address import HdlcAddress
 from pydlms.hdlc.framing import (
     FrameReader,
@@ -302,3 +303,23 @@ def test_nothing_is_served_before_hls_authentication_completes():
     clock = next(b for (cid, _), b in sim.base_names.items() if cid == 8)
     read = bytes.fromhex("050102") + (clock + 0x10).to_bytes(2, "big")
     assert sim.handle(read, session) == bytes.fromhex("0C010103")
+
+
+@pytest.mark.parametrize("pdu", [48, 64, 100])
+def test_ciphered_responses_fit_the_client_pdu(pdu):
+    key = bytes(16)
+    sim = example_meter(encryption_key=key, authentication_key=key)
+    sim.security.server_system_title = b"CLIENT01"
+    client = SecurityContext(key, key, client_system_title=b"CLIENT01")
+    for size in range(1, 2 * pdu):
+        sim.add_object(1, "0.0.96.9.9.255", {2: DlmsData.octet_string(bytes(size))})
+        session = _Session(client_sap=16, associated=True, ciphered=True, client_max_pdu=pdu)
+        request = wrap(client, bytes.fromhex("C001C1 0001 0000600909FF 02 00"))
+        assert len(sim.handle(request, session)) <= pdu, size
+
+
+@pytest.mark.parametrize("request_", ["C0", "C001", "C001C1", "C001C10008000001", "C102", "C3"])
+def test_truncated_request(request_, caplog):
+    session = _Session(client_sap=16, associated=True)
+    assert example_meter().handle(bytes.fromhex(request_), session) == bytes.fromhex("D80102")
+    assert not any(r.exc_info for r in caplog.records)
