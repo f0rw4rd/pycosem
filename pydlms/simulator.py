@@ -765,6 +765,8 @@ class MeterSimulator:
         return out
 
     def _handle(self, apdu: bytes, session: _Session) -> bytes | None:
+        if not apdu:
+            raise DecodeError("empty APDU")
         tag = apdu[0]
         if tag == Tag.AARQ:
             try:
@@ -847,10 +849,11 @@ class MeterSimulator:
     def _block_size(self, session: _Session) -> int:
         """Octets of a value that fit in one data block of this client."""
         pdu = min(self.max_pdu, session.client_max_pdu)
-        # A PDU too small for the usual 32 octets of headers and protection
-        # still holds a block header (10) and some data; 12 is the least.
-        # Protection takes 19: tag, length, security header, GCM tag.
-        return pdu - 32 if pdu >= 64 else max(pdu - (29 if session.ciphered else 10), 1)
+        # Block header with a three-octet length: 12. Protection with one: 21
+        # (tag, length, security header, GCM tag). Below 128 both lengths take
+        # one octet. 12 is the smallest PDU size there is.
+        header, protection = (10, 19) if pdu < 128 else (12, 21)
+        return max(pdu - header - (protection if session.ciphered else 0), 1)
 
     def _too_long(self, raw: bytes, session: _Session) -> bool:
         size = len(raw) + (21 if session.ciphered else 0)  # protection
