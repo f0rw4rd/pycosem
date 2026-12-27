@@ -812,6 +812,20 @@ class HdlcLink(ApduLink):
         self._awaiting = False
         return exc
 
+    def _drop_partial(self, timeout: float) -> None:
+        """Before a poll: what is left of a frame on a silent line is dead. A
+        slow frame still coming in is not, and is kept."""
+        self._reader.drop_partial(min(timeout / 2, 0.5))
+
+    def _repeated(self, frame: HdlcFrame) -> bool:
+        """An I-frame we already took. A meter slower than our time-out
+        answers the request and then the poll, so the last response arrives
+        twice, and the second copy when the next request is under way."""
+        if frame.kind != FrameType.I or frame.ns == self.vr:
+            return False
+        log.debug("ignoring repeated I-frame N(S)=%d (V(R)=%d)", frame.ns, self.vr)
+        return True
+
     def _await_window_ack(self) -> None:
         """Wait until the meter acknowledges every outstanding I-frame of
         the window just sent (its last frame carried P=1).
@@ -821,12 +835,12 @@ class HdlcLink(ApduLink):
         REJ that leaves frames unacknowledged makes the link resend them
         all from N(R) (go-back-N), an SREJ resends just that frame. A
         timeout is answered with an RR poll (P=1), never a blind resend.
-        At most :attr:`retries` polls and resends without progress. The
+        At most :attr:`retries` of each without progress. The
         poll and the resend from N(R) are per ISO 4335:1984 8.2.4 and 8.2.1
         (IS 11418 (Part 2)); the IEC 62056-46 clauses 6.4.4.9.1 / 6.4.4.10.2
         and the retry limit are via cB-Sigma, *unverified*.
         """
-        attempts = 0
+        attempts = resent = 0  # polls, retransmissions
         deadline = time.monotonic() + self.timeout
         while self._unacked:
             try:
@@ -841,12 +855,15 @@ class HdlcLink(ApduLink):
                     ) from None
                 attempts += 1
                 log.debug("no RR for a window; poll %d/%d", attempts, self.retries)
+                self._drop_partial(self.timeout)
                 self._send_rr()
                 deadline = time.monotonic() + self.timeout
                 continue
             kind = ack.kind
             if kind == FrameType.UI:
                 self._take_ui(ack, queue=True)
+                continue
+            if self._repeated(ack):
                 continue
             if kind == FrameType.RNR:
                 ack = self._wait_until_ready(ack)
@@ -858,12 +875,12 @@ class HdlcLink(ApduLink):
             before = len(self._unacked)
             self._check_nr(ack)
             if len(self._unacked) < before:
-                attempts = 0  # progress
+                attempts = resent = 0  # progress
             if not self._unacked or (kind == FrameType.RR and not ack.poll_final):
                 continue
-            if attempts >= self.retries:
+            if resent >= self.retries:
                 raise self._link_lost(ProtocolError(f"meter keeps rejecting segment N(S)={ack.nr}"))
-            attempts += 1
+            resent += 1
             self._retransmit(selective=kind == FrameType.SREJ)
             deadline = time.monotonic() + self.timeout
 
@@ -902,6 +919,8 @@ class HdlcLink(ApduLink):
                 kind = frame.kind
                 if kind == FrameType.UI:
                     self._take_ui(frame, queue=True)
+                    continue
+                if self._repeated(frame):
                     continue
                 if kind == FrameType.RR:
                     return frame
@@ -1058,12 +1077,13 @@ class HdlcLink(ApduLink):
         make no progress (RR, RNR, a late UA, duplicates) do not extend it.
         While a response is awaited, a timeout is recovered by polling with
         RR (P=1) and resending our last I-frame if the answer shows it lost,
-        at most :attr:`retries` times; a pure push wait just times out.
+        at most :attr:`retries` times without progress; a pure push wait just
+        times out.
         """
         timeout = self.timeout if timeout is None else timeout
         recover = not push and self.state == HdlcState.CONNECTED
         buffer = bytearray()
-        attempts = 0
+        attempts = resent = 0  # polls, retransmissions
         deadline = time.monotonic() + timeout
         while True:
             try:
@@ -1078,6 +1098,7 @@ class HdlcLink(ApduLink):
                     raise (self._link_lost(exc) if pending else exc) from None
                 attempts += 1
                 log.debug("response timeout; RR poll %d/%d", attempts, self.retries)
+                self._drop_partial(timeout)
                 self._send_rr()
                 deadline = time.monotonic() + timeout
                 continue
@@ -1097,8 +1118,17 @@ class HdlcLink(ApduLink):
                         # Our RR was lost and the meter repeats its frame:
                         # discard it and acknowledge again (ISO/IEC 13239).
                         log.debug("discarding duplicate I-frame N(S)=%d", frame.ns)
-                        if frame.poll_final:
+                        # With a request outstanding it is the late second
+                        # answer to a poll; polling again would double them on.
+                        if frame.poll_final and not self._unacked:
                             self._send_rr()
+                        continue
+                    if not frame.poll_final:
+                        # The rest of a window that lost a frame: the meter
+                        # still has the turn, and goes back once it is polled.
+                        log.debug(
+                            "discarding I-frame N(S)=%d after a gap (V(R)=%d)", frame.ns, self.vr
+                        )
                         continue
                     if attempts >= self.retries:
                         raise self._link_lost(
@@ -1113,6 +1143,7 @@ class HdlcLink(ApduLink):
                     self._send_rr()
                     continue
                 self.vr = seq_add(self.vr, 1, self.modulus)
+                attempts = resent = 0  # the retry limit is per frame, not per APDU
                 buffer += frame.info
                 if len(buffer) > self.max_apdu_size + len(LLC_REQUEST):
                     raise FramingError(f"HDLC APDU exceeds {self.max_apdu_size} octets")
@@ -1139,14 +1170,14 @@ class HdlcLink(ApduLink):
                 ):
                     # The answer to our poll shows I-frames lost: resend
                     # from N(R) (just that frame after an SREJ).
-                    if attempts >= self.retries:
+                    if resent >= self.retries:
                         raise self._link_lost(
                             ProtocolError(
                                 f"meter did not receive I-frame N(S)={frame.nr} "
-                                f"after {attempts} retransmissions"
+                                f"after {resent} retransmissions"
                             )
                         )
-                    attempts += 1
+                    resent += 1
                     self._retransmit(selective=kind == FrameType.SREJ)
                     deadline = time.monotonic() + timeout
                     continue

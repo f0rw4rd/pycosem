@@ -558,11 +558,14 @@ class FrameReader:
         self.dropped = 0
 
     def feed(self, data: bytes, now: float | None = None) -> list[HdlcFrame]:
-        if self.inter_octet is not None:
-            now = self.clock() if now is None else now
-            if self._last is not None and now - self._last > self.inter_octet:
-                self._drop_stale(now - self._last)
-            self._last = now
+        now = self.clock() if now is None else now
+        if (
+            self.inter_octet is not None
+            and self._last is not None
+            and now - self._last > self.inter_octet
+        ):
+            self._drop_stale(now - self._last)
+        self._last = now
         self._buf += data
         frames: list[HdlcFrame] = []
         while True:
@@ -576,6 +579,13 @@ class FrameReader:
         last received can no longer double as an opening flag."""
         if self._buf == bytes([FLAG]):
             self._buf.clear()
+
+    def drop_partial(self, idle: float) -> None:
+        """Forget a partial frame if nothing arrived for ``idle`` seconds.
+        One with a damaged length would otherwise swallow the next frames."""
+        gap = self.clock() - self._last if self._last is not None else 0.0
+        if gap >= idle:
+            self._drop_stale(gap)
 
     def _drop_stale(self, gap: float) -> None:
         """Forget a frame whose octets stopped arriving. A lone flag kept
