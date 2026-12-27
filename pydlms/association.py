@@ -116,13 +116,15 @@ def _invoke_id_matches(request: bytes, response: bytes) -> bool:
     of an LN GET/SET/ACTION response with its request, and the 24-bit
     invoke-id of a Long-Invoke-Id-And-Priority (octets 1..4) of an ACCESS
     response with its request. Other APDUs (exception responses, SN
-    services, GBT acks) carry none and match."""
+    services, GBT acks) carry none and match. The response may be to another
+    service: a SET that timed out can be answered during the next GET."""
     if request[:1] == bytes([Tag.ACCESS_REQUEST]) and len(request) >= 5:
         if response[:1] != bytes([Tag.ACCESS_RESPONSE]) or len(response) < 5:
             return True  # a truncated response fails to decode, not as stale
         return _long_id(request) == _long_id(response)
-    expected = _RESPONSE_FOR.get(request[0]) if len(request) > 2 else None
-    if expected is None or len(response) < 3 or response[0] != expected:
+    if len(request) < 3 or request[0] not in _RESPONSE_FOR:
+        return True
+    if len(response) < 3 or response[0] not in _RESPONSE_FOR.values():
         return True
     return (request[2] & 0x0F) == (response[2] & 0x0F)
 

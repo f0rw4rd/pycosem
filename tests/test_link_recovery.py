@@ -23,7 +23,7 @@ from pydlms.hdlc.framing import (
     control_i,
     encode_frame,
 )
-from pydlms.simulator import HdlcServer, example_meter
+from pydlms.simulator import HdlcServer, _Session, example_meter
 from pydlms.transports.base import LoopbackTransport
 from pydlms.wrapper import WrapperLink, encode_wrapper
 
@@ -176,3 +176,27 @@ def test_slow_frame_survives_a_poll():
     now[0] = 1.0
     reader.drop_partial(0.5)
     assert reader.feed(frame[4:]) == []
+
+
+def test_late_answer_of_another_service_is_not_taken_for_the_response():
+    sim, session = example_meter(), _Session(client_sap=16)
+    late: list[bytes] = []
+    answered = [True]
+
+    def meter(data: bytes) -> bytes:
+        reply = encode_wrapper(1, 16, sim.handle(data[8:], session))
+        if not answered[0]:
+            late.append(reply)
+            return b""
+        out = b"".join(late) + reply
+        late.clear()
+        return out
+
+    link = WrapperLink(LoopbackTransport(meter, timeout=TIMEOUT), 16, 1, timeout=TIMEOUT)
+    client = DlmsClient(link)
+    client.connect()
+    answered[0] = False
+    with pytest.raises(DlmsTimeoutError):
+        client.set("0.0.1.0.0.255", 8, 3, DlmsData.int16(60))
+    answered[0] = True
+    assert client.get("0.0.96.1.0.255").value
