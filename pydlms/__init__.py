@@ -7,7 +7,7 @@ Until 1.0 the surface is unstable. The names below are the supported entry
 points; everything else is importable from its subpackage.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from pydlms.association import AssociationSettings
 from pydlms.client import (
