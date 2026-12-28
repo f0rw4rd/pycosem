@@ -10,6 +10,11 @@
 #   - Token is only used explicitly in the push step via remote URL
 #   - Only stages pydlms/ files (not git add -A) to prevent unintended commits
 #   - Only runs on pull_request events
+#   - Skipped for fork PRs: their branch does not exist in this repo and
+#     the pull_request token is read-only for forks, so the push cannot
+#     work. CI's "Format (ruff format)" check still gates them. Do not
+#     switch to pull_request_target to "fix" this; that runs fork code
+#     with a write token.
 #
 # ============================================================================
 
@@ -24,6 +29,7 @@ permissions: {}
 jobs:
   format:
     name: Auto-format (ruff)
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,13 +39,13 @@ jobs:
           ref: ${{ github.head_ref }}
           persist-credentials: false
 
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install ruff
         run: |
-          pip install --only-binary=:all: "ruff>=0.15.0"
+          pip install --only-binary=:all: "ruff==0.17.7"
 
       - name: Run ruff format
         run: ruff format pydlms/
