@@ -1,6 +1,6 @@
-"""The conformance tests of GXDLMSDirector against the pydlms simulator.
+"""The conformance tests of GXDLMSDirector against the pycosem simulator.
 
-    docker build -t pydlms-gurux-ctt tests/integration/gurux_ctt
+    docker build -t pycosem-gurux-ctt tests/integration/gurux_ctt
     pytest -m integration tests/integration/test_gurux_ctt.py
 
 The HDLC run takes about five minutes, most of it waiting for time-outs.
@@ -16,13 +16,13 @@ import subprocess
 
 import pytest
 
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.simulator import ClientProfile, Mechanism, example_meter, serve
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.simulator import ClientProfile, Mechanism, example_meter, serve
 
 pytestmark = pytest.mark.integration
 
-IMAGE = "pydlms-gurux-ctt"
+IMAGE = "pycosem-gurux-ctt"
 
 #: Findings that are the tester's own, by the start of its message. Each was
 #: checked against its source and the traffic; README.md has the details.

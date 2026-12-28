@@ -9,9 +9,9 @@ hypothesis = pytest.importorskip("hypothesis")
 from hypothesis import given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
-from pydlms.exceptions import AuthenticationError  # noqa: E402
-from pydlms.security import gcm  # noqa: E402
-from pydlms.security.suites import SecurityControl  # noqa: E402
+from pycosem.exceptions import AuthenticationError  # noqa: E402
+from pycosem.security import gcm  # noqa: E402
+from pycosem.security.suites import SecurityControl  # noqa: E402
 
 keys = st.binary(min_size=16, max_size=16)
 titles = st.binary(min_size=8, max_size=8)

@@ -1,9 +1,9 @@
-# pydlms Examples
+# pycosem Examples
 
 ## Quick Start
 
 ```python
-from pydlms import DlmsClient
+from pycosem import DlmsClient
 
 with DlmsClient.tcp("192.0.2.10", 4059) as meter:  # public client, no security
     print(meter.get_register("1.0.1.8.0.255"))  # e.g. "12345678 Wh"
@@ -13,10 +13,10 @@ with DlmsClient.tcp("192.0.2.10", 4059) as meter:  # public client, no security
 ## Running
 
 Every example runs as is: without `DLMS_HOST` it starts the built-in meter
-simulator (`pydlms.simulator`) on a free local port and talks to that.
+simulator (`pycosem.simulator`) on a free local port and talks to that.
 
 ```bash
-pip install "pydlms-client[all]"
+pip install "pycosem[all]"
 cd examples
 python3 00_read_register.py                     # against the simulator
 DLMS_HOST=192.0.2.10 python3 00_read_register.py   # against a meter
@@ -63,7 +63,7 @@ asks first when `DLMS_HOST` is set.
 | File | Description | Needs |
 |------|-------------|-------|
 | `06_decode_push.py` | Decrypt and decode an M-Bus push (Netz NÖ capture or a serial port) | `crypto` |
-| `07_explain_frames.py` | Explain raw bytes layer by layer (`pydlms decode`) | |
+| `07_explain_frames.py` | Explain raw bytes layer by layer (`pycosem decode`) | |
 | `08_debug_logging.py` | Trace a session with frame hexdumps | |
 
 ### Transports
@@ -72,8 +72,8 @@ asks first when `DLMS_HOST` is set.
 |------|-------------|-------|
 | `09_serial_hdlc.py` | HDLC over a serial line or any pyserial URL | `serial` |
 
-`crypto` and `serial` are the pip extras (`pydlms-client[crypto]`,
-`pydlms-client[serial]`, both in `pydlms-client[all]`).
+`crypto` and `serial` are the pip extras (`pycosem[crypto]`,
+`pycosem[serial]`, both in `pycosem[all]`).
 
 `_meter.py` holds the shared setup: the `DLMS_*` variables and the fallback
 to the simulator. `tests/test_examples.py` runs every example against the

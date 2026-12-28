@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import sn
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataAccessResult
-from pydlms.exceptions import DecodeError
-from pydlms.sn_methods import method_address
+from pycosem.apdu import sn
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataAccessResult
+from pycosem.exceptions import DecodeError
+from pycosem.sn_methods import method_address
 
 
 def test_attribute_address():

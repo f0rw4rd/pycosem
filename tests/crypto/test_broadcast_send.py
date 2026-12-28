@@ -21,30 +21,30 @@ import logging
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.acse import AARE, ApplicationContext
-from pydlms.apdu.tags import PLAIN_FOR_CIPHERED, Tag
-from pydlms.association import Association, AssociationSettings, AssociationState
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.debug import TRACE
-from pydlms.exceptions import (
+from pycosem.apdu import xdlms
+from pycosem.apdu.acse import AARE, ApplicationContext
+from pycosem.apdu.tags import PLAIN_FOR_CIPHERED, Tag
+from pycosem.association import Association, AssociationSettings, AssociationState
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.debug import TRACE
+from pycosem.exceptions import (
     AuthenticationError,
     DecodeError,
     KeyMissingError,
     ProtocolError,
     SecurityError,
 )
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.connection import HdlcLink
-from pydlms.hdlc.framing import decode_frame
-from pydlms.obis import ObisCode
-from pydlms.security import gcm
-from pydlms.security.ciphering import unwrap, wrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.suites import SecurityControl, SecurityPolicy
-from pydlms.transports.base import LoopbackTransport
-from pydlms.wrapper import WPORT_BROADCAST, WrapperLink, decode_wrapper
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.connection import HdlcLink
+from pycosem.hdlc.framing import decode_frame
+from pycosem.obis import ObisCode
+from pycosem.security import gcm
+from pycosem.security.ciphering import unwrap, wrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.suites import SecurityControl, SecurityPolicy
+from pycosem.transports.base import LoopbackTransport
+from pycosem.wrapper import WPORT_BROADCAST, WrapperLink, decode_wrapper
 from tests.test_association import AARE_OK, INITIATE_RESPONSE, ScriptedLink
 
 EK = bytes.fromhex("A1A2A3A4A5A6A7A8A9AAABACADAEAFB0")
@@ -227,7 +227,7 @@ def test_exhausted_counter_refuses_a_broadcast():
     assoc, link = associate()
     assoc.security.set_invocation_counter(0xFFFFFFFF)
     assoc.send_broadcast(UNCONFIRMED_SET)
-    from pydlms.exceptions import ReplayError
+    from pycosem.exceptions import ReplayError
 
     with pytest.raises(ReplayError):
         assoc.send_broadcast(UNCONFIRMED_SET)
@@ -429,7 +429,7 @@ def test_any_tampered_byte_is_refused(protection, position, bit):
 
 
 def test_no_key_bytes_in_logs(caplog):
-    caplog.set_level(TRACE, logger="pydlms")
+    caplog.set_level(TRACE, logger="pycosem")
     assoc, link = associate()
     assoc.send_broadcast(UNCONFIRMED_SET)
     unwrap(meter(), link.unconfirmed[0][0])
@@ -502,7 +502,7 @@ def test_client_broadcast_action_refuses_short_names():
 
 def test_debug_log_names_the_drawn_ic(caplog):
     """The debug record names the drawn IC, which is the shared counter."""
-    caplog.set_level(logging.DEBUG, logger="pydlms")
+    caplog.set_level(logging.DEBUG, logger="pycosem")
     assoc, _ = associate()
     ic = assoc.security.invocation_counter
     assoc.send_broadcast(UNCONFIRMED_SET)

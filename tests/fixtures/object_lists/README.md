@@ -1,7 +1,7 @@
 # Frozen Association LN object lists
 
 `object_list` (class 15 attribute 2 of `0.0.40.0.0.255`) as A-XDR hex, read
-by pydlms from independent servers on 2026-10-16 with the public client
+by pycosem from independent servers on 2026-10-16 with the public client
 (SAP 16, no security). Test data produced by running the servers, not code.
 
 | File | Server | Association LN version |

@@ -10,7 +10,7 @@ class CryptoKeys:
     """A provider and how to turn a raw test key into its key reference."""
 
     def __init__(self, kind: str) -> None:
-        from pydlms.security.provider import SoftwareProvider
+        from pycosem.security.provider import SoftwareProvider
         from tests.crypto.handle_provider import HandleProvider
 
         self.kind = kind

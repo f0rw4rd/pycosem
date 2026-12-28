@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.profiles.presets import PRESETS, AssociationPreset, get_preset
-from pydlms.security.hls import Mechanism
-from pydlms.security.suites import SecurityPolicy
+from pycosem.profiles.presets import PRESETS, AssociationPreset, get_preset
+from pycosem.security.hls import Mechanism
+from pycosem.security.suites import SecurityPolicy
 
 
 def test_dsmr_p3_management_client():
@@ -97,7 +97,7 @@ def test_unknown_preset_lists_the_known_ones():
 
 
 def test_preset_kwargs_build_a_client():
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     kwargs = get_preset("dsmr-p3-public").client_kwargs()
     client = DlmsClient.tcp("192.0.2.1", auto_associate=False, **kwargs)

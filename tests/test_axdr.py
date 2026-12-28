@@ -5,9 +5,9 @@ from __future__ import annotations
 import construct
 import pytest
 
-from pydlms.axdr import DlmsLength, decode_length, encode_length
-from pydlms.cosem.data import decode_data
-from pydlms.exceptions import DecodeError
+from pycosem.axdr import DlmsLength, decode_length, encode_length
+from pycosem.cosem.data import decode_data
+from pycosem.exceptions import DecodeError
 
 
 @pytest.mark.parametrize(
@@ -92,7 +92,7 @@ def test_encode_refuses_more_than_four_octets():
 
 
 def test_lenient_push_body_uses_the_same_cap():
-    from pydlms.push import decode_body_lenient
+    from pycosem.push import decode_body_lenient
 
     # structure whose element count claims 5 length octets
     with pytest.raises(DecodeError):

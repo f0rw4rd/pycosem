@@ -1,10 +1,10 @@
 """Suite-1 and suite-2 KDF known-answer vectors from an independent implementation.
 
 Source: the Gurux.DLMS.Net server (commit 6f263019, debug build) logged the
-ECDH shared secret Z and its KDF output while accepting pydlms one-pass
+ECDH shared secret Z and its KDF output while accepting pycosem one-pass
 Diffie-Hellman general-ciphering requests in
 ``tests/integration/test_gurux_suite1.py`` (originator system title
-``GXClient``, recipient ``4752580000000001``). pydlms must derive the same
+``GXClient``, recipient ``4752580000000001``). pycosem must derive the same
 key from the same Z; the full 32-octet SHA-256 output is checked against the
 SP 800-56A definition as well.
 
@@ -18,8 +18,8 @@ import hashlib
 
 import pytest
 
-from pydlms.security import ec
-from pydlms.security.suites import SecuritySuite
+from pycosem.security import ec
+from pycosem.security.suites import SecuritySuite
 
 ORIGINATOR = b"GXClient"
 RECIPIENT = bytes.fromhex("4752580000000001")

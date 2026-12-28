@@ -1,6 +1,6 @@
-"""github.com/cB-Sigma/dlms (Go) against pydlms: codec oracle, its server, its client.
+"""github.com/cB-Sigma/dlms (Go) against pycosem: codec oracle, its server, its client.
 
-Image: ``docker build -t pydlms-interop-go-dlms tests/interop/go-dlms`` (commit
+Image: ``docker build -t pycosem-interop-go-dlms tests/interop/go-dlms`` (commit
 pinned in the Dockerfile). Findings and the spec argument for every entry
 below.
 """
@@ -18,7 +18,7 @@ from tests.interop import compare
 from tests.interop.oracle import Oracle, require_image
 
 pytestmark = pytest.mark.integration
-IMAGE = "pydlms-interop-go-dlms"
+IMAGE = "pycosem-interop-go-dlms"
 
 #: Every corpus row that is not agree/both-reject/unsupported: (outcome, reason).
 KNOWN = {
@@ -37,7 +37,7 @@ KNOWN = {
     "data/data-compact-array#0": ("only-oracle-rejects", "gosem: array type-description"),
     "apdu/data-compact-array": ("only-oracle-rejects", "gosem: array type-description"),
     # visible-string is ISO 646: gosem refuses octets > 0x7F on encode,
-    # pydlms writes them latin-1 (deliberate, lossless).
+    # pycosem writes them latin-1 (deliberate, lossless).
     "encode-data/data-visible-latin1#0": ("only-oracle-rejects", "visible-string > 0x7F"),
     # gosem DecodeAttributeDescriptorWithSelection wants 11 octets; an item
     # without selective access is 10 (off by one).
@@ -59,19 +59,19 @@ KNOWN = {
     "apdu/hand-30-ExceptionResponse": ("only-oracle-rejects", "gosem ignores the IC"),
     "apdu/exception-ic": ("only-oracle-rejects", "gosem ignores the IC"),
     # ... and so accepts invocation-counter-error without its Unsigned32,
-    # which pydlms refuses as truncated since 7c98299.
+    # which pycosem refuses as truncated since 7c98299.
     **{
-        f"apdu/exception-{state}-6": ("only-pydlms-rejects", "IC-error without its IC")
+        f"apdu/exception-{state}-6": ("only-pycosem-rejects", "IC-error without its IC")
         for state in (0, 1, 2)
     },
     # ServiceError [8] (change-scope) is commented out of the Green Book
-    # ASN.1; gosem accepts it, pydlms refuses it since 120f85e.
+    # ASN.1; gosem accepts it, pycosem refuses it since 120f85e.
     **{
-        f"apdu/cse-8-{n}": ("only-pydlms-rejects", "ServiceError choice 8 undefined")
+        f"apdu/cse-8-{n}": ("only-pycosem-rejects", "ServiceError choice 8 undefined")
         for n in range(8)
     },
     # Data-Access-Result / Action-Result values the enumerations do not
-    # define (5-8, 10; actions also 17-19): gosem refuses, pydlms keeps them.
+    # define (5-8, 10; actions also 17-19): gosem refuses, pycosem keeps them.
     **{
         f"apdu/{kind}-result-{n}": ("only-oracle-rejects", "undefined result enumeration value")
         for kind, numbers in (("set", (5, 6, 7, 8, 10)), ("action", (5, 6, 7, 8, 10, 17, 18, 19)))
@@ -80,10 +80,10 @@ KNOWN = {
     # Damaged or non-standard captures: gosem turns an unknown tag into
     # null-data without consuming it and the library's push decoder ignores
     # the octets left over, so garbage is accepted.
-    "push/hdlc_landis_gyr_zmf100-0": ("only-pydlms-rejects", "damaged capture accepted"),
-    "push/mbus_kaifa_ma309m-0": ("only-pydlms-rejects", "damaged capture accepted"),
-    "push/raw_egd_example-0": ("only-pydlms-rejects", "unknown tag 0x2a read as null"),
-    "push/raw_sagemcom_xt211-0": ("only-pydlms-rejects", "unknown tag 0x60 read as null"),
+    "push/hdlc_landis_gyr_zmf100-0": ("only-pycosem-rejects", "damaged capture accepted"),
+    "push/mbus_kaifa_ma309m-0": ("only-pycosem-rejects", "damaged capture accepted"),
+    "push/raw_egd_example-0": ("only-pycosem-rejects", "unknown tag 0x2a read as null"),
+    "push/raw_sagemcom_xt211-0": ("only-pycosem-rejects", "unknown tag 0x60 read as null"),
 }
 
 #: What the library has no decoder for (adapter answers "unsupported").
@@ -98,13 +98,13 @@ PROBES = {
     "data 1a07e80107ff": ("disagree", "gosem date: Sunday written as 00"),
     "data 1b0c0000ff": ("disagree", "gosem time: hundredths ff written as 00"),
     # A-XDR length 0x80 is not a definite length; gosem reads it as 128.
-    "data 0980" + "00" * 128: ("only-pydlms-rejects", "gosem: length 0x80 read as 128"),
+    "data 0980" + "00" * 128: ("only-pycosem-rejects", "gosem: length 0x80 read as 128"),
     # unknown tag 08 inside a push body: null-data, octet not consumed.
-    "push 0f0000000100020108": ("only-pydlms-rejects", "unknown tag read as null-data"),
+    "push 0f0000000100020108": ("only-pycosem-rejects", "unknown tag read as null-data"),
     "data 020108": ("both-reject", "adapter trailing-octet check catches it"),
-    # bcd [13] IMPLICIT Integer8: gosem signed, pydlms the raw octet.
+    # bcd [13] IMPLICIT Integer8: gosem signed, pycosem the raw octet.
     "data 0d99": ("disagree", "bcd representation (-103 vs 153)"),
-    # An IC after service error 1: neither reads it (pydlms only for error 6
+    # An IC after service error 1: neither reads it (pycosem only for error 6
     # since 7c98299), so both leave 4 octets.
     "apdu d80101000004d2": ("both-reject", "no IC after service error 1"),
     "data 098100": ("agree", "two-octet length form"),
@@ -166,7 +166,7 @@ def test_probe(oracle, line):
     assert compare.classify(line, oracle)["outcome"] == PROBES[line][0]
 
 
-# --- phase 3: its server, read by pydlms --------------------------------------------------
+# --- phase 3: its server, read by pycosem --------------------------------------------------
 
 EK16 = bytes.fromhex("000102030405060708090a0b0c0d0e0f")
 AK16 = bytes.fromhex("d0d1d2d3d4d5d6d7d8d9dadbdcdddedf")
@@ -192,7 +192,7 @@ def ec_key(label: str, suite: int):
 
 
 def security(suite: int, **kw):
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     ek, ak = (EK32, AK32) if suite == 2 else (EK16, AK16)
     extra = {"master_key": bytes([0x31]) * len(ek)}
@@ -204,12 +204,12 @@ def security(suite: int, **kw):
             peer_key_agreement_key=ec_key(f"server-ka-{suite}", suite).public_key(),
         )
     return SecurityContext(
-        ek, ak, client_system_title=b"PYDLMS01", suite=suite, invocation_counter=1, **extra, **kw
+        ek, ak, client_system_title=b"PYCOSEM1", suite=suite, invocation_counter=1, **extra, **kw
     )
 
 
 def ecdsa(suite: int) -> dict:
-    from pydlms.security.hls import Mechanism
+    from pycosem.security.hls import Mechanism
 
     return {
         "mechanism": Mechanism.HLS_ECDSA,
@@ -220,8 +220,8 @@ def ecdsa(suite: int) -> dict:
 
 def server_cases() -> tuple[dict, dict]:
     """(working, failing): name -> DlmsClient.tcp settings (SAPs as in adapter/main.go)."""
-    from pydlms.security.general import KeyInfo
-    from pydlms.security.hls import Mechanism
+    from pycosem.security.general import KeyInfo
+    from pycosem.security.hls import Mechanism
 
     gmac = {"mechanism": Mechanism.HLS_GMAC}
     cases = {
@@ -234,7 +234,7 @@ def server_cases() -> tuple[dict, dict]:
             "client_sap": 21,
             "mechanism": Mechanism.HLS_SHA256,
             "password": HLS_SECRET,
-            "client_system_title": b"PYDLMS01",
+            "client_system_title": b"PYCOSEM1",
         },
         "s0-gmac-glo": {"client_sap": 1, **gmac, "security": security(0)},
         "s0-gmac-general-glo": {
@@ -311,7 +311,7 @@ def opt_in_cases() -> dict:
     ``general_aad`` / ``signing_form`` differ. SAP 4 now works too: it requires signing on every
     request.
     """
-    from pydlms.security.general import GeneralAad, SigningForm
+    from pycosem.security.general import GeneralAad, SigningForm
 
     hdr = {"general_aad": GeneralAad.WITH_HEADER}
     prefixed = {"signing_form": SigningForm.LENGTH_PREFIXED_CONTENT}
@@ -325,24 +325,24 @@ def opt_in_cases() -> dict:
     return cases
 
 
-#: Sweep cases that fail: name -> (pydlms exception, message part, reason).
+#: Sweep cases that fail: name -> (pycosem exception, message part, reason).
 SERVER_FAILURES = {
     "s0-gmac-gc-identified": (
         "AssociationError",
         "DECIPHERING_ERROR",
-        "general-ciphering AAD: go-dlms adds the header fields, pydlms SC||AK",
+        "general-ciphering AAD: go-dlms adds the header fields, pycosem SC||AK",
     ),
     "s0-gmac-gc-wrapped": ("AssociationError", "DECIPHERING_ERROR", "same AAD question"),
     "s1-ecdsa-gc-agreed-one-pass": (
         "AssociationError",
         "DECIPHERING_ERROR",
-        "AAD (pydlms signs X||Y since 5c6c664, as annex I.2 does)",
+        "AAD (pycosem signs X||Y since 5c6c664, as annex I.2 does)",
     ),
     "s1-ecdsa-gc-agreed-static": ("AssociationError", "DECIPHERING_ERROR", "same AAD question"),
     "s1-ecdsa-glo+signing": (
         "AssociationError",
         "DECIPHERING_ERROR",
-        "general-signing: go-dlms signs the content with its length, pydlms without",
+        "general-signing: go-dlms signs the content with its length, pycosem without",
     ),
     "s1-signing-required-glo": (
         "AssociationError",
@@ -370,7 +370,7 @@ def go_server():
 
 
 def _client(endpoint, settings):
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     host, port = endpoint
     return DlmsClient.tcp(host, port, timeout=10, **settings)
@@ -396,7 +396,7 @@ def test_server_sweeps(go_server):
 
 
 def test_server_known_failures(go_server):
-    from pydlms import exceptions
+    from pycosem import exceptions
 
     _, failing = server_cases()
     assert set(failing) == set(SERVER_FAILURES)
@@ -424,8 +424,8 @@ def test_server_opt_in_forms_interoperate(go_server):
 def test_server_selective_access(go_server):
     import datetime as dt
 
-    from pydlms.apdu.xdlms import date_time_value, entry_descriptor, range_descriptor
-    from pydlms.obis import ObisCode
+    from pycosem.apdu.xdlms import date_time_value, entry_descriptor, range_descriptor
+    from pycosem.obis import ObisCode
 
     utc = dt.timezone.utc
     with _client(go_server, {"client_sap": 16}) as meter:
@@ -446,7 +446,7 @@ def test_server_selective_access(go_server):
         assert rows == [[1028], [1035], [1042], [1049], [1056]]
 
 
-# --- phase 4: its client reading pydlms simulate ---------------------------------------------
+# --- phase 4: its client reading pycosem simulate ---------------------------------------------
 
 GMAC_ARGS = ["-client", "1", "-auth", "hls-gmac", "-security", "authenticated-encrypted"]
 GMAC_ARGS += ["-key", EK16.hex(), "-auth-key", AK16.hex()]
@@ -492,9 +492,9 @@ REVERSE_OPT_IN = {
 
 
 def _simulated_meter(suite: int, **forms):
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile, example_meter
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile, example_meter
 
     sim = example_meter(encryption_key=EK16, authentication_key=AK16)
     if suite:
@@ -515,7 +515,7 @@ def _simulated_meter(suite: int, **forms):
     )
     sim.clients[17] = ClientProfile(Mechanism.LLS, secret=b"12345678")
     if forms:
-        from pydlms.security.general import GeneralAad, SigningForm
+        from pycosem.security.general import GeneralAad, SigningForm
 
         types = {"general_aad": GeneralAad, "signing_form": SigningForm}
         for name, value in forms.items():
@@ -524,7 +524,7 @@ def _simulated_meter(suite: int, **forms):
 
 
 def _go_client(suite: int, args: list[str], **forms) -> dict:
-    from pydlms.simulator import serve
+    from pycosem.simulator import serve
 
     server = serve(_simulated_meter(suite, **forms), "0.0.0.0", 0)  # noqa: S104 - container on host net
     try:
@@ -580,7 +580,7 @@ def test_go_client_known_failures(go_client_image, name):
 # --- general-block-transfer -----------------------------------------------------------------
 
 #: The image to run with ``server -gbt`` (an adapter flag added for S6).
-GBT_IMAGE = os.environ.get("PYDLMS_GO_DLMS_IMAGE", IMAGE)
+GBT_IMAGE = os.environ.get("PYCOSEM_GO_DLMS_IMAGE", IMAGE)
 
 
 @pytest.fixture(scope="module")
@@ -605,8 +605,8 @@ def go_gbt_server():
 def test_server_takes_client_gbt(go_gbt_server, name):
     """The go-dlms server (window 1, no streaming, block numbers going on
     across exchanges) takes requests longer than its 1024-octet PDU in GBT
-    and answers long responses in GBT; pydlms proposes GBT on request."""
-    from pydlms.cosem.data import DlmsData
+    and answers long responses in GBT; pycosem proposes GBT on request."""
+    from pycosem.cosem.data import DlmsData
 
     settings = dict(server_cases()[0][name], propose_gbt=True)
     with _client(go_gbt_server, settings) as meter:
@@ -631,11 +631,11 @@ def test_server_takes_client_gbt(go_gbt_server, name):
 def test_server_takes_access(go_server, name):
     """The go-dlms server (DecodeAccessRequest, bit 17 in its default LN
     conformance) runs ACCESS gets, sets, get-with-selection and actions;
-    under protection "glo" pydlms sends it as general-glo / general-ded."""
-    from pydlms import AccessAction, AccessGet, AccessSet
-    from pydlms.apdu.xdlms import entry_descriptor
-    from pydlms.cosem.data import DlmsData
-    from pydlms.cosem.enums import DataAccessResult
+    under protection "glo" pycosem sends it as general-glo / general-ded."""
+    from pycosem import AccessAction, AccessGet, AccessSet
+    from pycosem.apdu.xdlms import entry_descriptor
+    from pycosem.cosem.data import DlmsData
+    from pycosem.cosem.enums import DataAccessResult
 
     settings = dict(server_cases()[0][name], propose_access=True)
     with _client(go_server, settings) as meter:
@@ -671,18 +671,18 @@ def test_server_takes_access(go_server, name):
 #
 # The adapter's meter knows the third party TPHEAD01 on SAPs 6 (suite 1,
 # answers signed), 7 (suite 1, answers unsigned: annex J.3 for a third
-# party that only signs) and 8 (suite 2). pydlms nests the third party's
+# party that only signs) and 8 (suite 2). pycosem nests the third party's
 # layers (the meter opens them) and unnests the meter's answers. cB-Sigma
 # uses its forms (general_aad WITH_HEADER, signing_form
 # LENGTH_PREFIXED_CONTENT) for the third party's layers too.
 
-TP_IMAGE = os.environ.get("PYDLMS_GO_DLMS_IMAGE", IMAGE)
+TP_IMAGE = os.environ.get("PYCOSEM_GO_DLMS_IMAGE", IMAGE)
 TP_TITLE = b"TPHEAD01"
 CB_FORMS = {"general_aad": "with-header", "signing_form": "length-prefixed-content"}
 
 
 def third_party(suite: int, forms=CB_FORMS, **kw):
-    from pydlms.security.thirdparty import ThirdParty
+    from pycosem.security.thirdparty import ThirdParty
 
     return ThirdParty(
         TP_TITLE,
@@ -705,7 +705,7 @@ def tp_settings(sap: int, suite: int, protection: str = "general-glo", ctx=None,
 
 
 def _tp_cases() -> dict:
-    from pydlms.security.suites import SecurityPolicy
+    from pycosem.security.suites import SecurityPolicy
 
     ae, auth = SecurityPolicy.AUTHENTICATED_ENCRYPTED, SecurityPolicy.AUTHENTICATED
     enc = SecurityPolicy.ENCRYPTED
@@ -762,7 +762,7 @@ def test_third_party_case_list():
 
 @pytest.mark.parametrize("name", TP_CASES)
 def test_third_party_layers_interoperate(go_tp_server, name):
-    """Our layers open in its meter; its layers for the third party open in pydlms."""
+    """Our layers open in its meter; its layers for the third party open in pycosem."""
     with _client(go_tp_server, _tp_cases()[name]) as meter:
         assert meter.get("1.0.1.8.0.255", 3, 2).value == 12345678
         assert meter.get("0.0.42.0.0.255").value == b"GODLMS0000000001"
@@ -777,8 +777,8 @@ def _tp_refused(endpoint, settings, kind, match=None):
 
 
 def test_third_party_failures(go_tp_server):
-    from pydlms.exceptions import AuthenticationError, DlmsError
-    from pydlms.security.suites import SecurityPolicy
+    from pycosem.exceptions import AuthenticationError, DlmsError
+    from pycosem.security.suites import SecurityPolicy
 
     ae = SecurityPolicy.AUTHENTICATED_ENCRYPTED
     # The J.3 answer is refused without the opt-in.
@@ -792,7 +792,7 @@ def test_third_party_failures(go_tp_server):
         AuthenticationError,
         "did not cipher",
     )
-    # pydlms' default forms: the meter cannot verify our signature.
+    # pycosem' default forms: the meter cannot verify our signature.
     _tp_refused(go_tp_server, tp_settings(6, 1, forms={}), DlmsError)
     # A signing key the meter does not know.
     settings = tp_settings(6, 1)
@@ -803,15 +803,15 @@ def test_third_party_failures(go_tp_server):
 def _go_tp_client(args: list[str], sign_answers: bool = True) -> dict:
     """Its client, as the third party's client, reading the simulator whose
     services sit behind the test meter side of tests/crypto/thirdparty_meter."""
-    from pydlms.apdu.tags import Tag
-    from pydlms.security.general import GeneralAad, SigningForm
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile, serve
+    from pycosem.apdu.tags import Tag
+    from pycosem.security.general import GeneralAad, SigningForm
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile, serve
     from tests.crypto.thirdparty_meter import TpMeter
 
     sim = _simulated_meter(1)
     # No HLS: its client puts the third party's layers on HLS pass 3 too,
-    # which pydlms' simulator does not unwrap before the association.
+    # which pycosem' simulator does not unwrap before the association.
     sim.clients[16] = ClientProfile(Mechanism.NONE, ciphered=True)
     tp = TpMeter(
         suite=1,
@@ -878,8 +878,8 @@ TP_ARGS += ["-key", EK16.hex(), "-auth-key", AK16.hex(), "-ciphering", "general-
     ],
 )
 def test_go_client_third_party_reads_the_simulator(args, sign_answers):
-    """Its third party's layers open in pydlms (as the meter side), and the
-    meter answers built from pydlms' primitives open in its client."""
+    """Its third party's layers open in pycosem (as the meter side), and the
+    meter answers built from pycosem' primitives open in its client."""
     pytest.importorskip("cryptography")
     require_image(TP_IMAGE)
     report = _go_tp_client([*TP_ARGS, *args], sign_answers)

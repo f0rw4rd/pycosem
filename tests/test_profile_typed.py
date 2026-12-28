@@ -1,6 +1,6 @@
-"""Typed Profile generic rows: pydlms.cosem.profile and DlmsClient.read_profile.
+"""Typed Profile generic rows: pycosem.cosem.profile and DlmsClient.read_profile.
 
-Cell typing follows the typed model (pydlms.cosem.model, Blue Book class
+Cell typing follows the typed model (pycosem.cosem.model, Blue Book class
 descriptions); register columns get their scaler_unit (Register attr 3,
 Demand register attr 4). The null-data fill for compressed buffers is
 cross-checked against Gurux GXDLMSProfileGeneric (timestamp + or -
@@ -14,23 +14,23 @@ import logging
 
 import pytest
 
-from pydlms.apdu.xdlms import entry_descriptor
-from pydlms.client import DlmsClient, ProfileBuffer
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import Unit
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.cosem.profile import (
+from pycosem.apdu.xdlms import entry_descriptor
+from pycosem.client import DlmsClient, ProfileBuffer
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import Unit
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.cosem.profile import (
     is_timestamp_column,
     register_scaler,
     scaled_registers,
     type_cell,
     typed_rows,
 )
-from pydlms.cosem.scaler import RegisterValue
-from pydlms.cosem.time import CosemDateTime
-from pydlms.exceptions import DecodeError
-from pydlms.obis import ObisCode
-from pydlms.simulator import example_meter, serve
+from pycosem.cosem.scaler import RegisterValue
+from pycosem.cosem.time import CosemDateTime
+from pycosem.exceptions import DecodeError
+from pycosem.obis import ObisCode
+from pycosem.simulator import example_meter, serve
 
 CLOCK = (8, ObisCode.parse("0.0.1.0.0.255"), 2, 0)
 ENERGY = (3, ObisCode.parse("1.0.1.8.0.255"), 2, 0)
@@ -75,7 +75,7 @@ def test_extended_register_capture_time_is_typed_from_the_model():
     ],
 )
 def test_a_cell_that_does_not_type_stays_raw_with_a_warning(cell, caplog):
-    with caplog.at_level(logging.WARNING, logger="pydlms"):
+    with caplog.at_level(logging.WARNING, logger="pycosem"):
         assert type_cell(CLOCK, cell) == cell.to_python()
     assert "0.0.1.0.0.255/2" in caplog.text
 
@@ -196,7 +196,7 @@ def test_fill_keeps_the_deviation_of_the_previous_stamp():
     ids=["period-0", "period-unknown", "largest", "sort-unknown", "smallest"],
 )
 def test_fill_is_left_out_without_fifo_or_lifo_and_a_period(period, sort, caplog):
-    with caplog.at_level(logging.WARNING, logger="pydlms"):
+    with caplog.at_level(logging.WARNING, logger="pycosem"):
         rows = typed_rows(
             [CLOCK, ENERGY],
             compressed(),
@@ -311,7 +311,7 @@ def test_scalers_are_read_once_per_register_with_get_many(meter):
 
 def test_a_scaler_that_cannot_be_read_leaves_the_value_plain(meter, caplog):
     add_column(meter, 3, "9.9.9.9.9.9", 2, [DlmsData.uint16(i) for i in range(96)])
-    with caplog.at_level(logging.WARNING, logger="pydlms"), connect(meter) as m:
+    with caplog.at_level(logging.WARNING, logger="pycosem"), connect(meter) as m:
         profile = m.read_profile(PROFILE, scalers=True)
     assert profile.rows[3][2] == 3
     assert isinstance(profile.rows[3][1], RegisterValue)
@@ -349,12 +349,12 @@ def test_fill_timestamps_reads_capture_period_and_sort_method(meter):
     assert [row[1] for row in filled.rows[2:5]] == [1014, 1014, 1028]
 
 
-# --- resolve_deltas (provisional, pydlms.cosem.delta) -------------------------------------------
+# --- resolve_deltas (provisional, pycosem.cosem.delta) -------------------------------------------
 
 
 def _delta_energy(meter):
     """Rows 1.. of the energy column become delta-unsigned 7 (row 0 stays 1000)."""
-    from pydlms.cosem.enums import DataType
+    from pycosem.cosem.enums import DataType
 
     rows = meter.objects[(ClassId.PROFILE_GENERIC, ObisCode.parse(PROFILE))][2].value
     for row in rows[1:]:
@@ -381,7 +381,7 @@ def test_resolve_deltas_resolves_rows_and_keeps_cells(meter, typed):
 
 
 def test_resolve_deltas_without_base_raises(meter):
-    from pydlms.cosem.enums import DataType
+    from pycosem.cosem.enums import DataType
 
     rows = meter.objects[(ClassId.PROFILE_GENERIC, ObisCode.parse(PROFILE))][2].value
     rows[0].value[1] = DlmsData(DataType.DELTA_UNSIGNED, 1)

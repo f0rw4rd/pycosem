@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import FramingError
-from pydlms.hdlc.connection import (
+from pycosem.exceptions import FramingError
+from pycosem.hdlc.connection import (
     HdlcParameters,
     parameter_field,
     parse_parameter_field,
 )
-from pydlms.hdlc.framing import FrameType, decode_frame
+from pycosem.hdlc.framing import FrameType, decode_frame
 from tests.test_hdlc import FakeMeter, make_link
 
 
@@ -186,8 +186,8 @@ def test_ua_user_data_cleared_on_reconnect():
 
 def test_snrm_frame_with_user_data_decodes():
     """The whole SNRM frame carries the field unchanged (HCS/FCS cover it)."""
-    from pydlms.hdlc.address import HdlcAddress
-    from pydlms.hdlc.framing import HdlcFrame, encode_frame
+    from pycosem.hdlc.address import HdlcAddress
+    from pycosem.hdlc.framing import HdlcFrame, encode_frame
 
     field = HdlcParameters().to_bytes(b"\xde\xad")
     raw = encode_frame(

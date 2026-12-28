@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError, DecodeError, SecurityError
-from pydlms.security import gcm
-from pydlms.security.ciphering import unwrap, wrap_general_glo
-from pydlms.security.context import SecurityContext
-from pydlms.security.suites import SecurityControl
+from pycosem.exceptions import AuthenticationError, DecodeError, SecurityError
+from pycosem.security import gcm
+from pycosem.security.ciphering import unwrap, wrap_general_glo
+from pycosem.security.context import SecurityContext
+from pycosem.security.suites import SecurityControl
 from tests.crypto.real_frames import e450_ciphered_apdu
 from tests.crypto.vectors import GB_AK, GB_EK, GB_IC, GB_PLAINTEXT, GB_SYSTEM_TITLE
 

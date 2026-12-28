@@ -1,5 +1,5 @@
 # ============================================================================
-# Release Pipeline — pydlms
+# Release Pipeline — pycosem
 # ============================================================================
 #
 # Security hardening applied:
@@ -17,7 +17,7 @@
 #   1. Create 'pypi' environment with required reviewers
 #   2. Configure PyPI trusted publisher:
 #      - Owner: f0rw4rd
-#      - Repository: pydlms
+#      - Repository: pycosem
 #      - Workflow: release.yml
 #      - Environment: pypi
 #   3. No API token needed — OIDC trusted publishing only
@@ -87,13 +87,13 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           TAG_VERSION="${GITHUB_REF#refs/tags/v}"
-          # pydlms/__init__.py is the single source of truth; pyproject.toml
+          # pycosem/__init__.py is the single source of truth; pyproject.toml
           # reads it back via [tool.setuptools.dynamic], so there is no literal
           # version there to compare against.  Read it without importing the
           # package, which would need the runtime dependencies installed.
-          PKG_VERSION="$(python -c "import pathlib, re; print(re.search(r'^__version__ = \"([^\"]+)\"', pathlib.Path('pydlms/__init__.py').read_text(), re.M).group(1))")"
+          PKG_VERSION="$(python -c "import pathlib, re; print(re.search(r'^__version__ = \"([^\"]+)\"', pathlib.Path('pycosem/__init__.py').read_text(), re.M).group(1))")"
           if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
-            echo "::error::Tag version ($TAG_VERSION) does not match pydlms.__version__ ($PKG_VERSION)"
+            echo "::error::Tag version ($TAG_VERSION) does not match pycosem.__version__ ($PKG_VERSION)"
             exit 1
           fi
 
@@ -160,7 +160,7 @@ jobs:
       contents: read
     environment:
       name: pypi  # Requires approval — configure reviewers in GitHub settings
-      url: https://pypi.org/project/pydlms-client/
+      url: https://pypi.org/project/pycosem/
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:

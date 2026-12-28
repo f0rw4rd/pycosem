@@ -1,12 +1,12 @@
-# github.com/cB-Sigma/dlms (Go, Apache-2.0) as a pydlms interop oracle,
+# github.com/cB-Sigma/dlms (Go, Apache-2.0) as a pycosem interop oracle,
 # server and client.
 #
-#   docker build -t pydlms-interop-go-dlms tests/interop/go-dlms
-#   docker run --rm -i pydlms-interop-go-dlms                 # oracle (PROTOCOL.md)
-#   docker run --rm -p 4059:4059 pydlms-interop-go-dlms server  # meter, TCP wrapper
-#   docker run --rm --network host pydlms-interop-go-dlms client -port 4059 ...
-#   docker run --rm -p 4059:4059 pydlms-interop-go-dlms iec21 -wake fast  # IEC 62056-21
-#   docker run --rm -p 4059:4059 pydlms-interop-go-dlms hdlc -modulo128   # HDLC, SNRME
+#   docker build -t pycosem-interop-go-dlms tests/interop/go-dlms
+#   docker run --rm -i pycosem-interop-go-dlms                 # oracle (PROTOCOL.md)
+#   docker run --rm -p 4059:4059 pycosem-interop-go-dlms server  # meter, TCP wrapper
+#   docker run --rm --network host pycosem-interop-go-dlms client -port 4059 ...
+#   docker run --rm -p 4059:4059 pycosem-interop-go-dlms iec21 -wake fast  # IEC 62056-21
+#   docker run --rm -p 4059:4059 pycosem-interop-go-dlms hdlc -modulo128   # HDLC, SNRME
 #
 # The library is cloned at a pinned commit; its A-XDR/xDLMS codec is the
 # dependency gitlab.com/circutor-library/gosem v1.3.4 (MIT), pinned by the

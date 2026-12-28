@@ -8,8 +8,8 @@ its termios settings, 300 -> 9600 baud switch, wake-ups and B1 on a tty.
 The meter logs its records (option selects, commands, NULs before each
 request, acknowledged fast wake-ups) as ``iec21 state`` lines.
 
-Image: ``docker build -t pydlms-interop-go-dlms tests/interop/go-dlms``;
-``PYDLMS_GO_DLMS_IMAGE`` selects another tag.
+Image: ``docker build -t pycosem-interop-go-dlms tests/interop/go-dlms``;
+``PYCOSEM_GO_DLMS_IMAGE`` selects another tag.
 """
 
 from __future__ import annotations
@@ -23,13 +23,13 @@ import time
 
 import pytest
 
-from pydlms.exceptions import DlmsTimeoutError
+from pycosem.exceptions import DlmsTimeoutError
 from tests.interop.oracle import require_image
 
 pytestmark = pytest.mark.integration
 pytest.importorskip("serial")
 
-IMAGE = os.environ.get("PYDLMS_GO_DLMS_IMAGE", "pydlms-interop-go-dlms")
+IMAGE = os.environ.get("PYCOSEM_GO_DLMS_IMAGE", "pycosem-interop-go-dlms")
 
 
 def _docker(*args: str) -> str:
@@ -84,7 +84,7 @@ def meter_tty(tmp_path, wake: str):
 
 
 def _optical(tty, **kw):
-    from pydlms.transports.serial import OpticalTransport
+    from pycosem.transports.serial import OpticalTransport
 
     return OpticalTransport(tty, timeout=3, **kw)
 
@@ -121,10 +121,10 @@ def test_sleeping_meter_does_not_hear_the_request_without_wake_up(tmp_path):
 def test_mode_e_hdlc_after_wake_up(tmp_path, wake, caplog):
     """Mode E at the spec's 300 baud 7E1 on a PTY (which refuses the
     in-place switch to 8N1, so the port is reopened), then HDLC."""
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     with meter_tty(tmp_path, wake) as (tty, state):
-        with caplog.at_level(logging.WARNING, logger="pydlms.transport"):
+        with caplog.at_level(logging.WARNING, logger="pycosem.transport"):
             with DlmsClient.optical(tty, timeout=3, wake_up=wake) as meter:
                 assert meter.get_register("1.0.1.8.0.255").value == 12345678
         assert 'options=["2 5 2"]' in state()

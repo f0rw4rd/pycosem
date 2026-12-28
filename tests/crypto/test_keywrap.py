@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.cosem.data import encode_data
-from pydlms.exceptions import AuthenticationError
-from pydlms.security.keywrap import KeyId, key_transfer_data, unwrap_key, wrap_key
+from pycosem.cosem.data import encode_data
+from pycosem.exceptions import AuthenticationError
+from pycosem.security.keywrap import KeyId, key_transfer_data, unwrap_key, wrap_key
 
 # RFC 3394 section 4.1: wrap 128 bits of key data with a 128-bit KEK.
 KEK_128 = bytes.fromhex("000102030405060708090A0B0C0D0E0F")

@@ -1,4 +1,4 @@
-"""Association LN access rights (pydlms.cosem.access).
+"""Association LN access rights (pycosem.cosem.access).
 
 Known-good vectors: object lists frozen from two independent servers
 (``tests/fixtures/object_lists/``, see the README there) plus hand-built
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from pydlms.cosem.access import (
+from pycosem.cosem.access import (
     AccessMode3,
     AccessRights,
     AttributeAccess,
@@ -22,8 +22,8 @@ from pydlms.cosem.access import (
     decode_access_rights,
     infer_association_version,
 )
-from pydlms.cosem.data import DlmsData, decode_data, encode_data
-from pydlms.exceptions import DecodeError
+from pycosem.cosem.data import DlmsData, decode_data, encode_data
+from pycosem.exceptions import DecodeError
 
 FIXTURES = Path(__file__).parent / "fixtures" / "object_lists"
 
@@ -238,7 +238,7 @@ def test_truncated_vector(cut):
 
 
 def test_model_reexports_the_dataclasses():
-    from pydlms.cosem import model
+    from pycosem.cosem import model
 
     assert model.AccessRights is AccessRights
     assert model.AttributeAccess is AttributeAccess

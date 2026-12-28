@@ -1,7 +1,7 @@
 """Test-support V.44 packet-method encoder (ITU-T V.44 (11/2000) 6.3, annex B.1).
 
-Test quality only, not shipped in ``pydlms``: it exists to build round-trip
-inputs and compressed APDUs for ``pydlms.security.v44``. It follows the
+Test quality only, not shipped in ``pycosem``: it exists to build round-trip
+inputs and compressed APDUs for ``pycosem.security.v44``. It follows the
 encoder of 6.3 directly (root array, node-tree of string-segments with
 down- and side-indices, the packet as the history): string matching takes
 only complete string-segments and then runs the explicit string-extension
@@ -12,7 +12,7 @@ ETM or transparent data, and it is slow on large inputs.
 
 from __future__ import annotations
 
-from pydlms.security.v44 import extension_bits
+from pycosem.security.v44 import extension_bits
 
 _FLUSH = 1
 _STEPUP = 2

@@ -14,13 +14,13 @@ import threading
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import DlmsTimeoutError, ProtocolError
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.connection import HdlcLink, HdlcParameters, HdlcState
-from pydlms.hdlc.framing import (
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import DlmsTimeoutError, ProtocolError
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.connection import HdlcLink, HdlcParameters, HdlcState
+from pycosem.hdlc.framing import (
     LLC_REQUEST,
     PF_BIT,
     SEQ_MODULUS,
@@ -35,8 +35,8 @@ from pydlms.hdlc.framing import (
     seq_diff,
     strip_llc,
 )
-from pydlms.simulator import HdlcServer, example_meter
-from pydlms.transports.base import LoopbackTransport
+from pycosem.simulator import HdlcServer, example_meter
+from pycosem.transports.base import LoopbackTransport
 
 # --- F7: modulo-aware arithmetic -------------------------------------------------------
 
@@ -529,7 +529,7 @@ def test_hdlc_parameters_need_hdlc():
 
 
 def test_cli_hdlc_window_flag(capsys):
-    from pydlms.cli import main
+    from pycosem.cli import main
 
     with windowed_meter(7) as (_, (host, port), servers):
         url = f"tcp+hdlc://{host}:{port}"
@@ -541,14 +541,14 @@ def test_cli_hdlc_window_flag(capsys):
 
 @pytest.mark.parametrize("value", ["0", "8"])
 def test_cli_hdlc_window_range(value):
-    from pydlms.cli import main
+    from pycosem.cli import main
 
     with pytest.raises(SystemExit):
         main(["read", "tcp+hdlc://192.0.2.1", "--hdlc-window", value, "--obis", "1.0.1.8.0.255"])
 
 
 def test_cli_hdlc_window_needs_hdlc():
-    from pydlms.cli import main
+    from pycosem.cli import main
 
     with pytest.raises(SystemExit, match="HDLC endpoint"):
         main(["read", "tcp://192.0.2.1", "--hdlc-window", "3", "--obis", "1.0.1.8.0.255"])
@@ -558,7 +558,7 @@ def test_cli_hdlc_window_needs_hdlc():
 
 
 def test_serve_hdlc_window_end_to_end():
-    from pydlms.simulator import serve
+    from pycosem.simulator import serve
 
     big = DlmsData.octet_string(bytes(range(256)) * 8)
     tcp = serve(example_meter(), hdlc=True, hdlc_window=3)
@@ -579,15 +579,15 @@ def test_serve_hdlc_window_end_to_end():
 
 
 def test_serve_hdlc_window_validated():
-    from pydlms.simulator import serve
+    from pycosem.simulator import serve
 
     with pytest.raises(ValueError, match="outside 1..7"):
         serve(example_meter(), hdlc=True, hdlc_window=8)
 
 
 def test_simulate_cli_passes_hdlc_window(monkeypatch):
-    import pydlms.simulator as simulator
-    from pydlms.cli import main
+    import pycosem.simulator as simulator
+    from pycosem.cli import main
 
     seen = []
     monkeypatch.setattr(simulator, "main", lambda argv: seen.append(argv))

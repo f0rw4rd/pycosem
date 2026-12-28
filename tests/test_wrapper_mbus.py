@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from pydlms.exceptions import ChecksumError, DlmsTimeoutError, FramingError
-from pydlms.mbus import MbusFrame, MbusReader, decode_mbus_frame, encode_mbus_frame, segment_apdu
-from pydlms.transports.base import LoopbackTransport
-from pydlms.wrapper import (
+from pycosem.exceptions import ChecksumError, DlmsTimeoutError, FramingError
+from pycosem.mbus import MbusFrame, MbusReader, decode_mbus_frame, encode_mbus_frame, segment_apdu
+from pycosem.transports.base import LoopbackTransport
+from pycosem.wrapper import (
     WPORT_BROADCAST,
     WPORT_MANAGEMENT_CLIENT,
     WPORT_MANAGEMENT_LOGICAL_DEVICE,

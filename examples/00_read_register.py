@@ -3,7 +3,7 @@
 
 from _meter import connect
 
-from pydlms.catalog import obis_name
+from pycosem.catalog import obis_name
 
 REGISTERS = ["1.0.1.8.0.255", "1.0.2.8.0.255", "1.0.1.7.0.255", "1.0.32.7.0.255"]
 

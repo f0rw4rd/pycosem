@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import (
+from pycosem.exceptions import (
     AuthenticationError,
     DecodeError,
     KeyMissingError,
     SecurityError,
 )
-from pydlms.security.ciphering import is_ciphered_apdu, unwrap, wrap, wrap_general_glo
-from pydlms.security.context import SecurityContext
-from pydlms.security.suites import SecurityControl, SecurityPolicy
+from pycosem.security.ciphering import is_ciphered_apdu, unwrap, wrap, wrap_general_glo
+from pycosem.security.context import SecurityContext
+from pycosem.security.suites import SecurityControl, SecurityPolicy
 from tests.crypto.vectors import GB_AK, GB_EK, GB_PLAINTEXT
 
 TITLE = b"SENDER01"

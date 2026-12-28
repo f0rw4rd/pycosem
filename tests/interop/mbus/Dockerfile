@@ -1,4 +1,4 @@
-# Independent wired M-Bus peers for pydlms's MbusLink and MbusServer
+# Independent wired M-Bus peers for pycosem's MbusLink and MbusServer
 # (no DLMS in either peer; they check the EN 13757-2 link layer):
 #
 # * rscada/libmbus (BSD-3-Clause), pinned below, as an M-Bus master:
@@ -9,7 +9,7 @@
 #   with one canned RSP_UD, selection by secondary address. It runs on a
 #   PTY that socat bridges to a TCP port (an M-Bus gateway; --network host).
 #
-# Build: docker build -t pydlms-interop-mbus tests/interop/mbus
+# Build: docker build -t pycosem-interop-mbus tests/interop/mbus
 FROM debian:trixie-slim AS build
 ARG LIBMBUS_COMMIT=de08e23783cae85d1cb7b06eaed544634e942fed
 ARG ADDIVA_LIBMBUS_COMMIT=756ab8eae728f8100cfbe9382076fdb498c4a4d6

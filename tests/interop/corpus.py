@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import functools
 
-from pydlms.cosem.data import DlmsData, encode_data
+from pycosem.cosem.data import DlmsData, encode_data
 
 
 @functools.cache
 def apdus() -> list[tuple[str, str]]:
     """(name, hex) of every plaintext APDU in the Gurux XML corpus."""
-    from pydlms.security.ciphering import is_ciphered_apdu
+    from pycosem.security.ciphering import is_ciphered_apdu
     from tests.gurux_xml_corpus import build
 
     return [
@@ -30,7 +30,7 @@ def _walk(item: DlmsData, out: list[DlmsData]) -> None:
 @functools.cache
 def data_values() -> list[tuple[str, str]]:
     """(name, hex) of every distinct A-XDR Data value inside the corpus APDUs."""
-    from pydlms.apduxml import _decode_plain
+    from pycosem.apduxml import _decode_plain
 
     seen: dict[str, str] = {}
     for name, hex_ in apdus():
@@ -86,7 +86,7 @@ def _collect(obj, out: list[DlmsData]) -> None:
 @functools.cache
 def pushes() -> list[tuple[str, str, str, str]]:
     """(name, apdu hex, ek hex, ak hex) of every real push capture."""
-    from pydlms.recording import deframe
+    from pycosem.recording import deframe
     from tests.meter_fixtures import all_names, load
 
     out = []

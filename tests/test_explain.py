@@ -1,13 +1,13 @@
-"""Tests for the layer-by-layer explainer (``pydlms decode``)."""
+"""Tests for the layer-by-layer explainer (``pycosem decode``)."""
 
 from __future__ import annotations
 
 import pytest
 
-from pydlms.catalog import obis_name
-from pydlms.cosem.data import DlmsData
-from pydlms.explain import detect_framing, explain, format_data
-from pydlms.wrapper import encode_wrapper
+from pycosem.catalog import obis_name
+from pycosem.cosem.data import DlmsData
+from pycosem.explain import detect_framing, explain, format_data
+from pycosem.wrapper import encode_wrapper
 from tests.meter_fixtures import load
 
 
@@ -112,7 +112,7 @@ def test_catalog():
 
 def test_explain_general_ciphering_and_signing():
     pytest.importorskip("cryptography")
-    from pydlms.security.general import KeyInfo, wrap_general_ciphering, wrap_general_signing
+    from pycosem.security.general import KeyInfo, wrap_general_ciphering, wrap_general_signing
     from tests.crypto.test_general import SERVER, pair
     from tests.crypto.vectors import GB_PLAINTEXT
 

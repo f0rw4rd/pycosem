@@ -7,7 +7,7 @@ import logging
 
 import pytest
 
-from pydlms.debug import (
+from pycosem.debug import (
     TRACE,
     FrameRecorder,
     RedactingFilter,
@@ -79,13 +79,13 @@ def test_redaction_of_registered_secret():
 
 def test_short_secrets_not_registered():
     register_secret(b"ab")
-    record = logging.LogRecord("pydlms", logging.INFO, "", 1, "ab cd", (), None)
+    record = logging.LogRecord("pycosem", logging.INFO, "", 1, "ab cd", (), None)
     RedactingFilter().filter(record)
     assert record.getMessage() == "ab cd"
 
 
 def test_frame_recorder_with_transport():
-    from pydlms.transports.base import LoopbackTransport
+    from pycosem.transports.base import LoopbackTransport
 
     transport = LoopbackTransport(lambda data: b"\x01\x02")
     transport.recorder = FrameRecorder()
@@ -93,4 +93,4 @@ def test_frame_recorder_with_transport():
     assert transport.recv() == b"\x01\x02"
     assert transport.recorder.frames == [("TX", b"\xaa"), ("RX", b"\x01\x02")]
     assert transport.recorder.dump().splitlines()[1:] == ["TX aa", "RX 0102"]
-    assert transport.recorder.dump().startswith("# pydlms recording v1")
+    assert transport.recorder.dump().startswith("# pycosem recording v1")

@@ -1,5 +1,5 @@
 # ============================================================================
-# CI Pipeline — pydlms
+# CI Pipeline — pycosem
 # ============================================================================
 #
 # Security hardening applied:
@@ -62,7 +62,7 @@ jobs:
           pip install --only-binary :all: "ruff==0.17.7"
 
       - name: Run ruff check
-        run: ruff check pydlms/
+        run: ruff check pycosem/
 
   # ── Format ───────────────────────────────────────────────────────
   format:
@@ -84,7 +84,7 @@ jobs:
           pip install --only-binary :all: "ruff==0.17.7"
 
       - name: Run ruff format --check
-        run: ruff format --check pydlms/
+        run: ruff format --check pycosem/
 
   # ── Test ─────────────────────────────────────────────────────────
   test:
@@ -155,9 +155,9 @@ jobs:
 
       - name: Build interop images
         run: |
-          docker build -t pydlms-gurux-sim tests/integration/gurux
-          docker build -t pydlms-tshark tests/integration/tshark
-          docker build -t pydlms-gurux-client tests/integration/gurux_client
+          docker build -t pycosem-gurux-sim tests/integration/gurux
+          docker build -t pycosem-tshark tests/integration/tshark
+          docker build -t pycosem-gurux-client tests/integration/gurux_client
 
       - name: Install package with test dependencies
         run: pip install -e ".[test]"
@@ -209,7 +209,7 @@ jobs:
         run: pip install -e .
 
       - name: Vulture (dead code detection)
-        run: vulture pydlms/ vulture_whitelist.py
+        run: vulture pycosem/ vulture_whitelist.py
 
       - name: Bandit (security linter)
-        run: bandit -c pyproject.toml -r pydlms/
+        run: bandit -c pyproject.toml -r pycosem/

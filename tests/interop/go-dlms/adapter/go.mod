@@ -1,4 +1,4 @@
-module pydlms-interop/godlms
+module pycosem-interop/godlms
 
 go 1.25
 

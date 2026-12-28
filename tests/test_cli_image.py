@@ -1,4 +1,4 @@
-"""``pydlms image-transfer`` against the simulator's image transfer object."""
+"""``pycosem image-transfer`` against the simulator's image transfer object."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from pydlms.cli import main
-from pydlms.simulator import ImageTransferTarget, example_meter, serve
+from pycosem.cli import main
+from pycosem.simulator import ImageTransferTarget, example_meter, serve
 
 IMAGE = bytes(range(256)) * 3
 

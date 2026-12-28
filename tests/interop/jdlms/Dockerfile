@@ -1,15 +1,15 @@
-# OpenMUC jDLMS as an interop oracle, server and client for pydlms
+# OpenMUC jDLMS as an interop oracle, server and client for pycosem
 # (tests/interop/PROTOCOL.md).
 #
 # jDLMS is GPL-3.0 (license block of its Maven Central POM). It is fetched
 # here at a pinned version and only ever run as a separate process; no jDLMS
-# code is copied into pydlms. src/*.java is our glue: it maps jDLMS objects to
+# code is copied into pycosem. src/*.java is our glue: it maps jDLMS objects to
 # the oracle JSON model and wires DlmsServer / DlmsConnection.
 #
-# Build:  docker build -t pydlms-interop-jdlms tests/interop/jdlms
-# Run:    docker run --rm -i pydlms-interop-jdlms                  (oracle, stdin/stdout)
-#         docker run --rm -p 4059:4059 pydlms-interop-jdlms server [none|lls|hls5]
-#         docker run --rm --network host pydlms-interop-jdlms client HOST PORT [none|lls|hls5]
+# Build:  docker build -t pycosem-interop-jdlms tests/interop/jdlms
+# Run:    docker run --rm -i pycosem-interop-jdlms                  (oracle, stdin/stdout)
+#         docker run --rm -p 4059:4059 pycosem-interop-jdlms server [none|lls|hls5]
+#         docker run --rm --network host pycosem-interop-jdlms client HOST PORT [none|lls|hls5]
 
 ARG JDLMS_VERSION=1.8.0
 

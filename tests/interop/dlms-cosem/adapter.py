@@ -1,6 +1,6 @@
 """dlms-cosem as an oracle: tests/interop/PROTOCOL.md on stdin/stdout.
 
-Runs inside the pydlms-interop-dlms-cosem image only. Every value in a reply
+Runs inside the pycosem-interop-dlms-cosem image only. Every value in a reply
 comes out of dlms-cosem's own decoders (``DlmsDataParser``,
 ``XDlmsApduFactory``, ``GeneralGlobalCipher``); where dlms-cosem keeps a
 Python object instead of the wire value (datetime, Conformance, enums) the
@@ -171,7 +171,7 @@ def obis(o) -> str:
 
 
 def long_iid(obj) -> int:
-    # The whole Long-Invoke-Id-And-Priority (as pydlms's long_invoke_id), re-encoded
+    # The whole Long-Invoke-Id-And-Priority (as pycosem's long_invoke_id), re-encoded
     # by dlms-cosem from its parsed flags; reserved bits 24-27 are not kept.
     return int.from_bytes(obj.long_invoke_id_and_priority.to_bytes(), "big")
 

@@ -16,12 +16,12 @@ from __future__ import annotations
 
 import datetime as dt
 
-from pydlms.cosem.data import DlmsData as D
-from pydlms.cosem.enums import Unit
-from pydlms.cosem.time import CosemDateTime
-from pydlms.obis import ObisCode
-from pydlms.profiles import get_profile
-from pydlms.push import PushRecord, extract_records
+from pycosem.cosem.data import DlmsData as D
+from pycosem.cosem.enums import Unit
+from pycosem.cosem.time import CosemDateTime
+from pycosem.obis import ObisCode
+from pycosem.profiles import get_profile
+from pycosem.push import PushRecord, extract_records
 
 PROFILE = get_profile("wiener-netze")
 STAMP = CosemDateTime.from_datetime(

@@ -5,9 +5,9 @@
 # the version actually installed).
 #
 # Build:
-#   docker build -t pydlms-tshark tests/integration/tshark
-#   docker build -t pydlms-interop-wireshark tests/interop/push-parsers/wireshark
-FROM pydlms-tshark
+#   docker build -t pycosem-tshark tests/integration/tshark
+#   docker build -t pycosem-interop-wireshark tests/interop/push-parsers/wireshark
+FROM pycosem-tshark
 USER root
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 \

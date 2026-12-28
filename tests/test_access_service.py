@@ -11,15 +11,15 @@ The same exchange, request *and* response, is printed in plain as Table 21
 of DLMS UA 1000-2 Ed. 9 Excerpt 14.2 (public, 2019-05-08; also Ed. 8.3
 Excerpt 14.2). Its response has two
 zero octets (empty date-time, absent request echo) after the long invoke
-id, which is the layout pydlms decodes.
+id, which is the layout pycosem decodes.
 """
 
 from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.xdlms import (
+from pycosem.apdu import xdlms
+from pycosem.apdu.xdlms import (
     AccessKind,
     AccessRequest,
     AccessRequestAction,
@@ -39,10 +39,10 @@ from pydlms.apdu.xdlms import (
     entry_descriptor,
     long_invoke_id,
 )
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import ActionResult, DataAccessResult
-from pydlms.exceptions import DecodeError
-from pydlms.obis import ObisCode
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import ActionResult, DataAccessResult
+from pycosem.exceptions import DecodeError
+from pycosem.obis import ObisCode
 
 # IEC 62056-5-3:2023 Table F.10 (via cB-Sigma vecAccessRequest): get
 # 1/0.0.96.1.0.255/2, get 8/0.0.1.0.0.255/2, set 20/0.0.13.0.0.255/7 and /8
@@ -296,8 +296,8 @@ def _access_apdus() -> list[bytes]:
 
 @pytest.mark.parametrize("raw", _access_apdus(), ids=["f10", "i2", "kinds", "echo"])
 def test_both_xml_dialects_round_trip(raw):
-    from pydlms.apduxml import apdu_to_xml, xml_to_apdu
-    from pydlms.gurux_xml import GuruxXmlWriter, gurux_xml_to_apdu, to_text
+    from pycosem.apduxml import apdu_to_xml, xml_to_apdu
+    from pycosem.gurux_xml import GuruxXmlWriter, gurux_xml_to_apdu, to_text
 
     text = apdu_to_xml(raw)
     assert xml_to_apdu(text) == raw
@@ -307,8 +307,8 @@ def test_both_xml_dialects_round_trip(raw):
     assert xml_to_apdu(gurux) == raw  # the shared root is told apart by its children
 
 
-def test_pydlms_dialect_names_each_specification_by_its_class():
-    from pydlms.apduxml import apdu_to_xml
+def test_pycosem_dialect_names_each_specification_by_its_class():
+    from pycosem.apduxml import apdu_to_xml
 
     text = apdu_to_xml(_every_kind().to_bytes())
     for name in (
@@ -323,7 +323,7 @@ def test_pydlms_dialect_names_each_specification_by_its_class():
 
 
 def test_gurux_dialect_prints_the_gurux_element_names():
-    from pydlms.gurux_xml import apdu_to_gurux_xml
+    from pycosem.gurux_xml import apdu_to_gurux_xml
 
     text = apdu_to_gurux_xml(F10_REQUEST)
     assert '<LongInvokeIdAndPriority Value="40000000" />' in text
@@ -363,14 +363,14 @@ def test_gurux_dialect_prints_the_gurux_element_names():
     ],
 )
 def test_gurux_reader_refuses_inconsistent_access_xml(xml, match):
-    from pydlms.gurux_xml import gurux_xml_to_apdu
+    from pycosem.gurux_xml import gurux_xml_to_apdu
 
     with pytest.raises(DecodeError, match=match):
         gurux_xml_to_apdu(xml)
 
 
 def test_explain_spells_out_the_long_invoke_id_and_lists():
-    from pydlms.explain import explain
+    from pycosem.explain import explain
 
     text = explain(_every_kind().to_bytes())
     assert (

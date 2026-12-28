@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError, DecodeError, KeyMissingError
-from pydlms.security import ec
-from pydlms.security.ciphering import unwrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import (
+from pycosem.exceptions import AuthenticationError, DecodeError, KeyMissingError
+from pycosem.security import ec
+from pycosem.security.ciphering import unwrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import (
     ONE_PASS_DH,
     STATIC_UNIFIED_MODEL,
     KeyInfo,
@@ -17,7 +17,7 @@ from pydlms.security.general import (
     wrap_general_ciphering,
     wrap_general_signing,
 )
-from pydlms.security.suites import SecurityControl, SecuritySuite
+from pycosem.security.suites import SecurityControl, SecuritySuite
 from tests.crypto.vectors import GB_PLAINTEXT
 
 CLIENT, SERVER = b"CLIENT01", b"SERVER01"
@@ -216,7 +216,7 @@ P256_ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 def test_signed_plain_apdu_cannot_be_replayed():
     """A signed plain APDU carries no invocation counter: an exact replay of
     a verified one is refused within the context."""
-    from pydlms.exceptions import ReplayError
+    from pycosem.exceptions import ReplayError
 
     client, server = pair()
     signed = wrap_general_signing(client, GB_PLAINTEXT, SERVER)
@@ -229,7 +229,7 @@ def test_signed_plain_apdu_cannot_be_replayed():
 
 def test_signature_malleation_is_still_a_replay():
     """(r, n - s) verifies too; the replay check keys on the message and r."""
-    from pydlms.exceptions import ReplayError
+    from pycosem.exceptions import ReplayError
 
     client, server = pair()
     signed = wrap_general_signing(client, GB_PLAINTEXT, SERVER)

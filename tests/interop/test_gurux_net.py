@@ -1,12 +1,12 @@
 """Gurux.DLMS.Net (GPL-2.0, commit 6f26301) as an interop oracle and peer.
 
 Phase 2: the codec differential over tests/interop/corpus.py plus decrypt and
-targeted probes; phase 3: pydlms's DlmsClient sweeping every template the
-Gurux simulator ships; phase 4: Gurux's own client reading ``pydlms
+targeted probes; phase 3: pycosem's DlmsClient sweeping every template the
+Gurux simulator ships; phase 4: Gurux's own client reading ``pycosem
 simulate``.
 
-Build: docker build -t pydlms-interop-gurux-net tests/interop/gurux-net
-       docker build -t pydlms-gurux-sim tests/integration/gurux   (phase 3)
+Build: docker build -t pycosem-interop-gurux-net tests/interop/gurux-net
+       docker build -t pycosem-gurux-sim tests/integration/gurux   (phase 3)
 Run:   pytest -m integration tests/interop/test_gurux_net.py
 """
 
@@ -29,8 +29,8 @@ from tests.interop.oracle import Oracle, require_image
 
 pytestmark = pytest.mark.integration
 
-IMAGE = "pydlms-interop-gurux-net"
-SIM = os.environ.get("PYDLMS_GURUX_IMAGE", "pydlms-gurux-sim")
+IMAGE = "pycosem-interop-gurux-net"
+SIM = os.environ.get("PYCOSEM_GURUX_IMAGE", "pycosem-gurux-sim")
 COMMIT = "6f263019caab62eb038dad7b1fa130edc7097081"
 
 # --- why each item differs; verdicts and cites in the findings doc -------------------
@@ -55,7 +55,7 @@ CSE_8 = "ServiceError [8] (change-scope) is not used by DLMS: Gurux numbers task
 SET_SELECTIVE = (
     "SetRequestNormal with access selection: Gurux skips the flag, reads selector as value"
 )
-ATTRIBUTE_ID = "attribute-id 0xFE: Integer8 in the Green Book, pydlms -2, Gurux 254"
+ATTRIBUTE_ID = "attribute-id 0xFE: Integer8 in the Green Book, pycosem -2, Gurux 254"
 WRITE_PARAM = "WriteRequest parameterized-access: the Gurux translator fails ('Invalid data type')"
 
 KNOWN = {
@@ -82,8 +82,8 @@ KNOWN = {
         f"apdu:exception-{s}-{e}": ("only-oracle-rejects", EXCEPTION)
         for s, e in [(0, i) for i in range(8) if i != 6] + [(1, 0), (1, 7), (2, 0), (2, 7)]
     },
-    # exception-0-6: both reject (state-error 0 for Gurux, the missing counter for pydlms).
-    **{f"apdu:exception-{s}-6": ("only-pydlms-rejects", EXCEPTION_COUNTER) for s in (1, 2)},
+    # exception-0-6: both reject (state-error 0 for Gurux, the missing counter for pycosem).
+    **{f"apdu:exception-{s}-6": ("only-pycosem-rejects", EXCEPTION_COUNTER) for s in (1, 2)},
     **{
         f"apdu:cse-{t}-{v}": ("only-oracle-rejects", CSE)
         for t, values in {
@@ -97,8 +97,8 @@ KNOWN = {
         }.items()
         for v in values
     },
-    # cse-8-{5,6,7}: both reject (pydlms the choice, Gurux the value).
-    **{f"apdu:cse-8-{v}": ("only-pydlms-rejects", CSE_8) for v in range(5)},
+    # cse-8-{5,6,7}: both reject (pycosem the choice, Gurux the value).
+    **{f"apdu:cse-8-{v}": ("only-pycosem-rejects", CSE_8) for v in range(5)},
     "apdu:data-compact-array": ("only-oracle-rejects", COMPACT_ARRAY),
     "apdu:set-selective": ("disagree", SET_SELECTIVE),
     "apdu:get-class-attribute-edge": ("disagree", ATTRIBUTE_ID),
@@ -155,7 +155,7 @@ UNSUPPORTED = {
     # <ActionRequestWithListAndFirstBlock>, which the adapter does not map
     "apdu:action-list-first-pblock",
     # ACCESS: the adapter has no mapping for <AccessRequest> /
-    # <AccessResponse> (the translator decodes them; pydlms's Gurux XML dialect
+    # <AccessResponse> (the translator decodes them; pycosem's Gurux XML dialect
     # is checked against that output in tests/test_gurux_xml.py)
     *(
         f"apdu:access-{n}"
@@ -178,7 +178,7 @@ COUNTS = {
         "unsupported": 7,
         "disagree": 4,
         "only-oracle-rejects": 58,
-        "only-pydlms-rejects": 7,
+        "only-pycosem-rejects": 7,
         "both-reject": 8,
     },
     "push": {"agree": 11, "only-oracle-rejects": 1, "both-reject": 4},
@@ -236,7 +236,7 @@ def test_push_bodies_agree(rows):
     for r in rows:
         if r["op"] == "push" and r["outcome"] == "agree":
             assert r["oracle"]["result"] == {
-                k: r["pydlms"]["result"][k] for k in ("long_invoke_id", "date_time", "body")
+                k: r["pycosem"]["result"][k] for k in ("long_invoke_id", "date_time", "body")
             }, r["name"]
 
 
@@ -257,7 +257,7 @@ def _decrypt_lines():
     ]
 
 
-#: Every decrypt agrees (the model gives pydlms the EK as the dedicated key too).
+#: Every decrypt agrees (the model gives pycosem the EK as the dedicated key too).
 DECRYPT: dict[str, str] = {}
 
 
@@ -270,16 +270,16 @@ def test_decrypt(oracle):
 PROBES = {
     # date-time tag with 5 or 4 octets left: GXCommon.GetDateTime falls back to
     # GetDate/GetTime instead of failing (date-time is 12 octets, Blue Book 4.1.6.1).
-    "data 1907e80101ff": "only-pydlms-rejects",
-    "data 190c000000": "only-pydlms-rejects",
-    # Invalid UTF-8: .NET substitutes U+FFFD; pydlms raises UnicodeDecodeError, not
-    # DecodeError (pydlms bug, findings doc).
-    "data 0c01ff": "only-pydlms-rejects",
+    "data 1907e80101ff": "only-pycosem-rejects",
+    "data 190c000000": "only-pycosem-rejects",
+    # Invalid UTF-8: .NET substitutes U+FFFD; pycosem raises UnicodeDecodeError, not
+    # DecodeError (pycosem bug, findings doc).
+    "data 0c01ff": "only-pycosem-rejects",
     # Trailing octets after a complete APDU: the translator ignores them.
-    "apdu c401c1000600bc614eff": "only-pydlms-rejects",
-    "apdu 0e01060100": "only-pydlms-rejects",
+    "apdu c401c1000600bc614eff": "only-pycosem-rejects",
+    "apdu 0e01060100": "only-pycosem-rejects",
     # InformationReport current-time in Gurux's own form (bare length, no OPTIONAL
-    # flag; GXDLMS.cs encodes it so): pydlms accepts it as a known deviation.
+    # flag; GXDLMS.cs encodes it so): pycosem accepts it as a known deviation.
     "apdu 180c07e6010103000000ff8000000102fa00011105": "agree",
     # set-response-last-datablock-with-list [4]: Gurux has no decoder.
     "apdu c504c102000000000005": "only-oracle-rejects",
@@ -297,12 +297,12 @@ _ARRAY_MEMBER = (
     "an array member in the template: Gurux GetValues reads an element count from "
     "the buffer (GXCommon.GetCompactArray), its own Capture writes none"
 )
-_ONE_CAPTURE = "pydlms decodes one capture and rejects trailing octets; Gurux returns every row"
+_ONE_CAPTURE = "pycosem decodes one capture and rejects trailing octets; Gurux returns every row"
 
 #: compact-data cases: (template, buffer) -> expected outcome (reason when not agree).
 COMPACT_DATA = {
     # the clock (octet-string) and a register (double-long-unsigned), the
-    # layout pydlms's simulator serves at 0.0.66.0.1.255
+    # layout pycosem's simulator serves at 0.0.66.0.1.255
     ("02020906", "0c" + _STAMP + "00bc614e"): ("agree", ""),
     # a date-time tagged member (12 octets, no length)
     ("02021906", _STAMP + "00000001"): ("agree", ""),
@@ -317,7 +317,7 @@ COMPACT_DATA = {
     ("02021202021103", "0005" + "07" + "01"): ("agree", ""),
     ("020101000211", "0102"): ("disagree", _ARRAY_MEMBER),
     ("02020906", "0c" + _STAMP + "00bc614e" + "0c" + _STAMP + "00bc614f"): (
-        "only-pydlms-rejects",
+        "only-pycosem-rejects",
         _ONE_CAPTURE,
     ),
     ("02020906", "0c" + _STAMP + "00bc61"): ("both-reject", ""),  # truncated
@@ -327,7 +327,7 @@ COMPACT_DATA = {
 
 
 def test_compact_data_against_gurux_get_values(oracle):
-    """pydlms.cosem.compact_data.decode_compact_buffer against
+    """pycosem.cosem.compact_data.decode_compact_buffer against
     GXDLMSCompactData.GetValues (no template_id octet in either; Blue Book
     layout unverified)."""
     got = {
@@ -339,7 +339,7 @@ def test_compact_data_against_gurux_get_values(oracle):
 
 def test_empty_structure_compact_array_hangs_gurux():
     """1302000100: compact-array of an empty structure, one content octet. Every
-    element is 0 octets wide; GXCommon.GetCompactArray loops forever (pydlms too:
+    element is 0 octets wide; GXCommon.GetCompactArray loops forever (pycosem too:
     findings doc). The adapter answers nothing within 20 s."""
     require_image(IMAGE)
     name = f"gxnet-hang-{time.monotonic_ns()}"
@@ -361,7 +361,7 @@ def test_empty_structure_compact_array_hangs_gurux():
     assert out == ""
 
 
-# --- phase 3: pydlms sweeps every template of the Gurux simulator ------------------------
+# --- phase 3: pycosem sweeps every template of the Gurux simulator ------------------------
 
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
@@ -461,18 +461,18 @@ def associations(xml: str) -> list[dict]:
 
 
 def _connect(host: str, port: int, a: dict, **extra):
-    from pydlms.client import DlmsClient
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.hls import Mechanism
+    from pycosem.client import DlmsClient
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.hls import Mechanism
 
     kw = {"client_sap": a["client"], "mechanism": Mechanism(a["mechanism"]), "timeout": 15}
     if a["secret"]:
         kw["password"] = a["secret"]
     if a["mechanism"] == Mechanism.HLS_SHA256:
-        kw["client_system_title"] = b"PYDLMS01"
+        kw["client_system_title"] = b"PYCOSEM1"
     if a["context"] == 3 or a["mechanism"] == Mechanism.HLS_GMAC:
         kw["security"] = SecurityContext(
-            a["ek"], a["ak"], client_system_title=b"PYDLMS01", suite=a["suite"]
+            a["ek"], a["ak"], client_system_title=b"PYCOSEM1", suite=a["suite"]
         )
         kw["ciphered_context"] = a["context"] == 3
         kw["invocation_counter_retry"] = True  # from 0, retried at the meter's counter
@@ -555,8 +555,8 @@ def _mounted(directory, template: str):
 def test_sweep_ecdsa(simulator, tmp_path):
     """Client 44 (HLS-ECDSA, suite 1) with a test identity patched into the default
     template, as in tests/integration/test_gurux_suite1.py."""
-    from pydlms.client import DlmsClient
-    from pydlms.security.hls import Mechanism
+    from pycosem.client import DlmsClient
+    from pycosem.security.hls import Mechanism
     from tests.integration.gurux_ecdsa import CLIENT_TITLE, build
     from tests.interop.server import sweep
 
@@ -581,14 +581,14 @@ def test_sweep_ecdsa(simulator, tmp_path):
 ECDSA_SWEEP = (4, 30, set())
 
 
-# --- phase 4: Gurux's client reads pydlms simulate --------------------------------------
+# --- phase 4: Gurux's client reads pycosem simulate --------------------------------------
 
 EK_HEX, AK_HEX = EK.hex(), AK.hex()
 
 
 def _reverse(mode: str):
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile, example_meter, serve
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile, example_meter, serve
 
     keys = {}
     if mode == "gmac":
@@ -625,8 +625,8 @@ PARSE_FAILS = {("0.0.66.0.1.255", 62, 3): "Invalid structure format."}
 
 @pytest.mark.parametrize("mode", ["none", "lls", "gmac"])
 def test_reverse_gurux_client_reads_simulator(oracle, mode):
-    from pydlms.cosem.data import encode_data
-    from pydlms.obis import ObisCode
+    from pycosem.cosem.data import encode_data
+    from pycosem.obis import ObisCode
 
     meter, steps = _reverse(mode)
     by_step = Counter(s["step"] for s in steps)
@@ -654,7 +654,7 @@ def test_reverse_gurux_client_reads_simulator(oracle, mode):
             assert s["ok"] and s["raw"] == encode_data(held[s["attribute"]]).hex(), key
     entry = next(s for s in steps if s["step"] == "profile-entry")
     profile = meter.objects[(7, ObisCode.parse("1.0.99.1.0.255"))][2]
-    from pydlms.cosem.data import DlmsData
+    from pycosem.cosem.data import DlmsData
 
     assert entry["raw"] == encode_data(DlmsData.array(profile.value[1:4])).hex()
     # 01:00 to 02:00 UTC, day-of-week 0xFF (not specified): the five rows 01:00,

@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError, KeyMissingError
-from pydlms.security.ciphering import unwrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.suites import SecurityPolicy
+from pycosem.exceptions import AuthenticationError, KeyMissingError
+from pycosem.security.ciphering import unwrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.suites import SecurityPolicy
 from tests.crypto.real_frames import capture
 
 CASES = [
@@ -67,7 +67,7 @@ def test_wrong_encryption_key_raises_for_authenticated_capture():
 
 
 def test_replayed_capture_rejected_then_allowed_for_analysis():
-    from pydlms.exceptions import ReplayError
+    from pycosem.exceptions import ReplayError
 
     cap = capture("hdlc_landis_gyr_e450")
     ctx = SecurityContext(cap.encryption_key, cap.authentication_key)

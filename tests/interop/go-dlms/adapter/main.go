@@ -1,4 +1,4 @@
-// Command godlms is the pydlms interop adapter for github.com/cB-Sigma/dlms.
+// Command godlms is the pycosem interop adapter for github.com/cB-Sigma/dlms.
 //
 //	godlms                 the oracle line protocol on stdin/stdout (PROTOCOL.md)
 //	godlms server [-port]  the library's meter (server package) on the TCP wrapper
@@ -61,7 +61,7 @@ func main() {
 
 var (
 	serverTitle = []byte("GODLMS01")
-	clientTitle = []byte("PYDLMS01")
+	clientTitle = []byte("PYCOSEM1")
 	tpTitle     = []byte("TPHEAD01")
 	ek16        = mustHex("000102030405060708090a0b0c0d0e0f")
 	ak16        = mustHex("d0d1d2d3d4d5d6d7d8d9dadbdcdddedf")

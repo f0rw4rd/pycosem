@@ -8,15 +8,15 @@ import logging
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.client import DlmsClient
-from pydlms.cosem.access import AccessMode3, AttributeAccessMode, MethodAccessMode
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataAccessResult
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import ServiceError
-from pydlms.obis import ObisCode
-from pydlms.simulator import example_meter, serve
+from pycosem.apdu import xdlms
+from pycosem.client import DlmsClient
+from pycosem.cosem.access import AccessMode3, AttributeAccessMode, MethodAccessMode
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataAccessResult
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import ServiceError
+from pycosem.obis import ObisCode
+from pycosem.simulator import example_meter, serve
 
 ENERGY = "1.0.1.8.0.255"
 
@@ -109,7 +109,7 @@ def test_malformed_rights_give_none_and_a_warning(sim, caplog):
         return DlmsData.array(entries)
 
     sim.object_list = broken
-    with sim.connect() as m, caplog.at_level(logging.WARNING, logger="pydlms"):
+    with sim.connect() as m, caplog.at_level(logging.WARNING, logger="pycosem"):
         view = m.get_association_view()
         assert view[0].rights is None
         assert view[0].access_rights == DlmsData.enum(1)

@@ -1,6 +1,6 @@
 """Replay tests for redacted live-meter recordings.
 
-A fixture under ``tests/meters/recordings/`` is a ``pydlms redact`` output with
+A fixture under ``tests/meters/recordings/`` is a ``pycosem redact`` output with
 a metadata header the maintainer adds after redaction::
 
     # fixture-source: meter          (or: simulator, for tool tests only)
@@ -10,7 +10,7 @@ a metadata header the maintainer adds after redaction::
     # fixture-script: register=<obis> profile=<obis>
 
 :func:`load_fixture` refuses a file without that header or one that is not
-redacted, :func:`replay_client` serves it with :class:`pydlms.replay.ReplayMeter`
+redacted, :func:`replay_client` serves it with :class:`pycosem.replay.ReplayMeter`
 and :func:`read_only_script` is the fixed script the recording was made with,
 so the replay test runs exactly what the meter answered.
 
@@ -31,13 +31,13 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pydlms.apdu.xdlms import entry_descriptor
-from pydlms.client import DlmsClient
-from pydlms.ic_report import ic_report
-from pydlms.recording import parse_recording
-from pydlms.redact import HEADER, redact_recording
-from pydlms.replay import ReplayMeter
-from pydlms.simulator import serve
+from pycosem.apdu.xdlms import entry_descriptor
+from pycosem.client import DlmsClient
+from pycosem.ic_report import ic_report
+from pycosem.recording import parse_recording
+from pycosem.redact import HEADER, redact_recording
+from pycosem.replay import ReplayMeter
+from pycosem.simulator import serve
 
 RECORDINGS = Path(__file__).parent / "recordings"
 SOURCES = ("meter", "simulator")
@@ -70,7 +70,7 @@ def load_fixture(name: str, directory: Path = RECORDINGS) -> Fixture:
     if meta.get("source") not in SOURCES:
         raise ValueError(f"{name}: '# fixture-source: meter|simulator' header missing")
     if HEADER.splitlines()[1] not in text:
-        raise ValueError(f"{name}: not a pydlms redact output")
+        raise ValueError(f"{name}: not a pycosem redact output")
     _, log = redact_recording(text)
     if log.replaced or log.dropped:
         raise ValueError(f"{name}: redacting it again still changes it:\n{log}")
@@ -113,8 +113,8 @@ def read_only_script(client: DlmsClient, register: str, profile: str) -> dict:
 
 
 def _record(argv: list[str]) -> int:
-    from pydlms import cli
-    from pydlms.debug import FrameRecorder
+    from pycosem import cli
+    from pycosem.debug import FrameRecorder
 
     parser = argparse.ArgumentParser(prog="live_replay record")
     parser.add_argument("endpoint")

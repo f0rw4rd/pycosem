@@ -21,9 +21,9 @@ import hashlib
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError
-from pydlms.security import ec, gcm
-from pydlms.security.suites import SecuritySuite
+from pycosem.exceptions import AuthenticationError
+from pycosem.security import ec, gcm
+from pycosem.security.suites import SecuritySuite
 
 GCM_K = bytes.fromhex("feffe9928665731c6d6a8f9467308308")
 GCM_IV = bytes.fromhex("cafebabefacedbaddecaf888")

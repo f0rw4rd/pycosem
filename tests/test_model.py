@@ -18,15 +18,15 @@ import datetime as dt
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem import types as T
-from pydlms.cosem.data import DlmsData, decode_data, encode_data
-from pydlms.cosem.interface_classes import REGISTRY, ClassId, lookup
-from pydlms.cosem.model import SPECS, CaptureObject, SpecialDay, spec_for
-from pydlms.cosem.time import CosemDate, CosemDateTime, CosemTime
-from pydlms.exceptions import DecodeError
-from pydlms.obis import ObisCode
-from pydlms.simulator import example_meter, serve
+from pycosem.client import DlmsClient
+from pycosem.cosem import types as T
+from pycosem.cosem.data import DlmsData, decode_data, encode_data
+from pycosem.cosem.interface_classes import REGISTRY, ClassId, lookup
+from pycosem.cosem.model import SPECS, CaptureObject, SpecialDay, spec_for
+from pycosem.cosem.time import CosemDate, CosemDateTime, CosemTime
+from pycosem.exceptions import DecodeError
+from pycosem.obis import ObisCode
+from pycosem.simulator import example_meter, serve
 
 
 def sample(kind: T.Type):
@@ -52,7 +52,7 @@ def sample(kind: T.Type):
     if isinstance(kind, T.OctetString):
         return b"\x01\x02\x03" if kind.size is None else bytes(range(kind.size))
     if isinstance(kind, T.Text):
-        return "pydlms"
+        return "pycosem"
     if isinstance(kind, T.BitString):
         return [True, False, True]
     if isinstance(kind, T.Array):
@@ -242,7 +242,7 @@ def test_read_all_and_unknown_names(meter):
     assert values["value"].value == 12345678
     with pytest.raises(AttributeError):
         client.object("1.0.1.8.0.255").does_not_exist  # noqa: B018
-    from pydlms.exceptions import ServiceError
+    from pycosem.exceptions import ServiceError
 
     with pytest.raises(ServiceError, match="not in the association view"):
         client.object("9.9.9.9.9.9")

@@ -1,4 +1,4 @@
-"""Run a server image and sweep it with pydlms (phase 3 of interop-plan.md)."""
+"""Run a server image and sweep it with pycosem (phase 3 of interop-plan.md)."""
 
 from __future__ import annotations
 
@@ -54,11 +54,11 @@ def sweep(client, max_attributes: int = 32) -> dict:
 
     Returns ``{"objects": n, "read": n, "errors": {"obis/class/attr": "msg"},
     "values": {"obis/class/attr": data tree}}``. Attribute counts come from
-    pydlms's class registry; unknown classes are probed up to the first
+    pycosem's class registry; unknown classes are probed up to the first
     failure past attribute 2.
     """
-    from pydlms.cosem.interface_classes import lookup
-    from pydlms.exceptions import DlmsError
+    from pycosem.cosem.interface_classes import lookup
+    from pycosem.exceptions import DlmsError
 
     report: dict = {"objects": 0, "read": 0, "errors": {}, "values": {}}
     try:

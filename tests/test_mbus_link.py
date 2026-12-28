@@ -1,4 +1,4 @@
-"""Wired M-Bus request/response link (pydlms.mbus_link) and the simulator's MbusServer.
+"""Wired M-Bus request/response link (pycosem.mbus_link) and the simulator's MbusServer.
 
 Sources: M-Bus Usergroup "The M-Bus: A
 Documentation" Rev. 4.8 (5.2 telegram formats, 5.3 C field Table 1, 5.4
@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import ChecksumError, DlmsTimeoutError, FramingError, ProtocolError
-from pydlms.mbus import MbusFrame, MbusTransportHeader, decode_mbus_frame, encode_mbus_frame
-from pydlms.mbus_link import (
+from pycosem.exceptions import ChecksumError, DlmsTimeoutError, FramingError, ProtocolError
+from pycosem.mbus import MbusFrame, MbusTransportHeader, decode_mbus_frame, encode_mbus_frame
+from pycosem.mbus_link import (
     C_RSP_UD,
     MBUS_MAX_APDU,
     MbusLink,
@@ -26,8 +26,8 @@ from pydlms.mbus_link import (
     encode_short_frame,
     reply_timeout_for,
 )
-from pydlms.simulator import MbusServer, example_meter
-from pydlms.transports.base import Transport
+from pycosem.simulator import MbusServer, example_meter
+from pycosem.transports.base import Transport
 
 # OMS Vol. 2 Annex N N.4.3 / N.4.4 / N.4.5: REQ-UD2 to the meter selected by
 # secondary address (A = FDh), FCB set for fragment 1 and 3, clear for 2.
@@ -552,7 +552,7 @@ def test_request_user_data_link_level():
 
 
 def test_simulator_faults_end_to_end():
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     clock = Clock()
     line, server = server_line(clock, drop_ack={2}, drop_response={3}, corrupt_response={5})
@@ -571,7 +571,7 @@ def test_simulator_repeated_segment_is_dropped():
     repeated segment is recognised by its sequence number and dropped. (A
     repeated final segment of a one-segment APDU cannot be told from a new
     APDU; the FCB rule is what prevents it.)"""
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     clock = Clock()
     line, server = server_line(clock, repeat_response={2}, max_segment=20)
@@ -584,7 +584,7 @@ def test_simulator_repeated_segment_is_dropped():
 def test_simulator_response_rolls_over_past_sixteen_segments():
     """Small segments: the object list spans more than 16 RSP_UD frames, so
     the sequence rolls over from 15 to 0 on both sides (KSMWest H1 p. 6)."""
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     clock = Clock()
     line, server = server_line(clock, max_segment=8)
@@ -601,8 +601,8 @@ def test_simulator_response_rolls_over_past_sixteen_segments():
 
 
 def test_dlms_client_mbus_large_attribute_over_tcp():
-    from pydlms.client import DlmsClient
-    from pydlms.simulator import serve_mbus
+    from pycosem.client import DlmsClient
+    from pycosem.simulator import serve_mbus
 
     srv = serve_mbus(example_meter(), address=7)
     host, port = srv.server_address[:2]
@@ -623,9 +623,9 @@ def test_dlms_client_mbus_large_attribute_over_tcp():
 
 
 def test_dlms_client_mbus_constructor():
-    from pydlms.client import DlmsClient
-    from pydlms.transports.serial import SerialTransport
-    from pydlms.transports.tcp import TcpTransport
+    from pycosem.client import DlmsClient
+    from pycosem.transports.serial import SerialTransport
+    from pycosem.transports.tcp import TcpTransport
 
     client = DlmsClient.mbus("/dev/ttyUSB7", 5, server_logical=1, client_sap=16)
     transport = client.link.transport

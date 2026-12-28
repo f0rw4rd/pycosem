@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pydlms.apdu.gbt import GbtReassembler, decode_gbt
-from pydlms.hdlc.framing import FrameReader, strip_llc
-from pydlms.mbus import MbusReader
+from pycosem.apdu.gbt import GbtReassembler, decode_gbt
+from pycosem.hdlc.framing import FrameReader, strip_llc
+from pycosem.mbus import MbusReader
 from tests.meter_fixtures import load
 
 

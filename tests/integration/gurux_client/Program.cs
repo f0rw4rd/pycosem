@@ -1,6 +1,6 @@
 // Generates general-ciphering / general-signing request APDUs with the Gurux
-// client library, for pydlms to decrypt and verify (independent-implementation
-// test of pydlms' inbound 0xDD/0xDF handling). Test harness only, built and
+// client library, for pycosem to decrypt and verify (independent-implementation
+// test of pycosem' inbound 0xDD/0xDF handling). Test harness only, built and
 // run by tests/integration/gurux_client/Dockerfile against the Gurux library.
 //
 // The originator is "GXClient", the recipient 4752580000000001, suite 1,

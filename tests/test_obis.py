@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.obis import ObisAdapter, ObisCode
+from pycosem.obis import ObisAdapter, ObisCode
 
 
 def test_from_bytes_and_back():

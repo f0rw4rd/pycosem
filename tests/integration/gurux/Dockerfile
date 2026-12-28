@@ -1,9 +1,9 @@
-# Gurux.DLMS.Simulator.Net as a black-box interop target for pydlms
+# Gurux.DLMS.Simulator.Net as a black-box interop target for pycosem
 # integration tests. The simulator is GPL-2.0-only; it is fetched and built
-# here and only talked to over TCP. No Gurux code is copied into pydlms.
+# here and only talked to over TCP. No Gurux code is copied into pycosem.
 #
-# Build:  docker build -t pydlms-gurux-sim tests/integration/gurux
-# Run:    docker run --rm -p 4061:4060 -e SIM_IFACE=WRAPPER pydlms-gurux-sim
+# Build:  docker build -t pycosem-gurux-sim tests/integration/gurux
+# Run:    docker run --rm -p 4061:4060 -e SIM_IFACE=WRAPPER pycosem-gurux-sim
 # See README.md next to this file for every mode and its client parameters.
 
 ARG GURUX_REPO=https://github.com/Gurux/Gurux.DLMS.Net.git

@@ -1,6 +1,6 @@
 """The Gurux XML dialect against a live GXDLMSTranslator, both directions.
 
-Image: ``docker build -t pydlms-gurux-client tests/integration/gurux_client``
+Image: ``docker build -t pycosem-gurux-client tests/integration/gurux_client``
 (``translate`` mode of ``Program.cs``). The offline, frozen variant is
 ``tests/test_gurux_xml.py``; this test also catches the fixture going stale
 when the pinned Gurux commit changes.
@@ -14,7 +14,7 @@ import subprocess
 
 import pytest
 
-from pydlms.gurux_xml import GuruxXmlWriter, to_text
+from pycosem.gurux_xml import GuruxXmlWriter, to_text
 from tests.gurux_xml_corpus import IMAGE, build, run, translate
 from tests.test_gurux_xml import ROWS, _keys
 
@@ -43,8 +43,8 @@ def test_frozen_fixture_matches_the_live_translator(live):
         assert live[row["name"]].get("self_round_trip") == row.get("self_round_trip"), row["name"]
 
 
-def test_gurux_encodes_pydlms_xml_wherever_it_encodes_its_own(live):
-    """XmlToPdu of pydlms's text gives the APDU for every APDU whose own Gurux
+def test_gurux_encodes_pycosem_xml_wherever_it_encodes_its_own(live):
+    """XmlToPdu of pycosem's text gives the APDU for every APDU whose own Gurux
     XML Gurux encodes correctly (Gurux's XmlToPdu rebuilds ACSE from its own
     settings and wraps GBT again, so that is the most it can do)."""
     groups: dict[tuple, list[dict]] = {}

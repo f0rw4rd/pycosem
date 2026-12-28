@@ -8,7 +8,7 @@ general-ciphering envelope, only when the tag verified, and the hook runs
 strictly after that verification.
 
 The "compression" in these tests is a stand-in (zlib): the hook is a black
-box to pydlms, so any reversible transform exercises the gating.
+box to pycosem, so any reversible transform exercises the gating.
 """
 
 from __future__ import annotations
@@ -17,18 +17,18 @@ import zlib
 
 import pytest
 
-from pydlms.apdu.tags import Tag
-from pydlms.exceptions import AuthenticationError, DecodeError
-from pydlms.security import gcm
-from pydlms.security.ciphering import (
+from pycosem.apdu.tags import Tag
+from pycosem.exceptions import AuthenticationError, DecodeError
+from pycosem.security import gcm
+from pycosem.security.ciphering import (
     MAX_DECOMPRESSED_DEFAULT,
     unwrap,
     wrap,
     wrap_general_glo,
 )
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import wrap_general_ciphering
-from pydlms.security.suites import SecurityControl, SecurityPolicy
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import wrap_general_ciphering
+from pycosem.security.suites import SecurityControl, SecurityPolicy
 from tests.crypto.vectors import GB_AK, GB_EK, GB_PLAINTEXT
 
 TITLE = b"SENDER01"
@@ -327,8 +327,8 @@ def test_outbound_general_ciphering_compressed_sc_refused():
 
 
 def _associate_compressed(max_receive_pdu_size: int = 0xFFFF):
-    from pydlms.apdu.acse import AARE, ApplicationContext
-    from pydlms.association import Association, AssociationSettings
+    from pycosem.apdu.acse import AARE, ApplicationContext
+    from pycosem.association import Association, AssociationSettings
     from tests.test_association import INITIATE_RESPONSE, ScriptedLink
     from tests.test_association_security import CLIENT, GET_REQUEST, GET_RESPONSE, SERVER
 

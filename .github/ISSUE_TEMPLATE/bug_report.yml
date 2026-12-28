@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `pip show pydlms-client` or git commit hash
+      description: Output of `pip show pycosem` or git commit hash
       placeholder: "0.3.0"
     validations:
       required: true

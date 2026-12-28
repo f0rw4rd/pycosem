@@ -14,16 +14,16 @@ import time
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.tags import UNSOLICITED_TAGS, Tag
-from pydlms.apdu.xdlms import AttributeDescriptor, DataNotification, EventNotificationRequest
-from pydlms.association import MAX_STALE_RESPONSES, Association
-from pydlms.cosem.data import DlmsData
-from pydlms.exceptions import DlmsTimeoutError, ProtocolError
-from pydlms.link import MAX_QUEUED_PUSHES, ApduLink
-from pydlms.obis import ObisCode
-from pydlms.transports.base import LoopbackTransport
-from pydlms.wrapper import WrapperLink, encode_wrapper
+from pycosem.apdu import xdlms
+from pycosem.apdu.tags import UNSOLICITED_TAGS, Tag
+from pycosem.apdu.xdlms import AttributeDescriptor, DataNotification, EventNotificationRequest
+from pycosem.association import MAX_STALE_RESPONSES, Association
+from pycosem.cosem.data import DlmsData
+from pycosem.exceptions import DlmsTimeoutError, ProtocolError
+from pycosem.link import MAX_QUEUED_PUSHES, ApduLink
+from pycosem.obis import ObisCode
+from pycosem.transports.base import LoopbackTransport
+from pycosem.wrapper import WrapperLink, encode_wrapper
 from tests.test_association import AARE_OK, ScriptedLink
 
 GET_REQUEST = bytes.fromhex("c0 01 c1 0003 0100010800ff 02 00")  # invoke-id 1
@@ -197,8 +197,8 @@ def ciphered():
 
 
 def test_general_glo_push_before_the_response(ciphered):
-    from pydlms.push import PushDecoder
-    from pydlms.security.ciphering import wrap, wrap_general_glo
+    from pycosem.push import PushDecoder
+    from pycosem.security.ciphering import wrap, wrap_general_glo
 
     srv, associate = ciphered
     push = notification()
@@ -215,7 +215,7 @@ def test_general_glo_push_before_the_response(ciphered):
 
 
 def test_glo_event_notification_push_is_queued(ciphered):
-    from pydlms.security.ciphering import wrap
+    from pycosem.security.ciphering import wrap
 
     srv, associate = ciphered
     push = event()
@@ -233,9 +233,9 @@ def test_forged_plaintext_push_in_a_protected_association_is_refused(ciphered):
 
 
 def test_unauthenticated_ciphered_push_is_refused(ciphered):
-    from pydlms.exceptions import AuthenticationError
-    from pydlms.security.ciphering import wrap_general_glo
-    from pydlms.security.suites import SecurityControl
+    from pycosem.exceptions import AuthenticationError
+    from pycosem.security.ciphering import wrap_general_glo
+    from pycosem.security.suites import SecurityControl
 
     srv, associate = ciphered
     sc = SecurityControl(encrypted=True)
@@ -247,8 +247,8 @@ def test_unauthenticated_ciphered_push_is_refused(ciphered):
 
 @pytest.mark.parametrize("index", [-1, -13, 12])
 def test_tampered_general_glo_push_is_refused(ciphered, index):
-    from pydlms.exceptions import AuthenticationError
-    from pydlms.security.ciphering import wrap_general_glo
+    from pycosem.exceptions import AuthenticationError
+    from pycosem.security.ciphering import wrap_general_glo
 
     srv, associate = ciphered
 
@@ -264,9 +264,9 @@ def test_tampered_general_glo_push_is_refused(ciphered, index):
 
 
 def test_general_glo_push_from_another_title_is_refused(ciphered):
-    from pydlms.exceptions import AuthenticationError
-    from pydlms.security.ciphering import wrap_general_glo
-    from pydlms.security.context import SecurityContext
+    from pycosem.exceptions import AuthenticationError
+    from pycosem.security.ciphering import wrap_general_glo
+    from pycosem.security.context import SecurityContext
     from tests.test_association_security import AK, CLIENT, EK
 
     srv, associate = ciphered
@@ -280,8 +280,8 @@ def test_general_glo_push_from_another_title_is_refused(ciphered):
 def test_reply_envelope_relabelled_as_a_notification_is_refused(ciphered):
     """The glo- tag is outside the AAD: a glo-get-response retagged as
     glo-event-notification must not be queued as a push."""
-    from pydlms.exceptions import AuthenticationError
-    from pydlms.security.ciphering import wrap
+    from pycosem.exceptions import AuthenticationError
+    from pycosem.security.ciphering import wrap
 
     srv, associate = ciphered
 
@@ -297,8 +297,8 @@ def test_reply_envelope_relabelled_as_a_notification_is_refused(ciphered):
 
 
 def test_replayed_push_is_refused(ciphered):
-    from pydlms.exceptions import ReplayError
-    from pydlms.security.ciphering import wrap, wrap_general_glo
+    from pycosem.exceptions import ReplayError
+    from pycosem.security.ciphering import wrap, wrap_general_glo
 
     srv, associate = ciphered
     sent: list[bytes] = []
@@ -320,8 +320,8 @@ def test_replayed_push_is_refused(ciphered):
 
 def test_link_queued_ciphered_push_is_opened_before_the_reply(ciphered):
     """Otherwise its counter, below the reply's, would fail at read_push."""
-    from pydlms.push import PushDecoder
-    from pydlms.security.ciphering import wrap, wrap_general_glo
+    from pycosem.push import PushDecoder
+    from pycosem.security.ciphering import wrap, wrap_general_glo
 
     srv, associate = ciphered
     push = notification()
@@ -338,7 +338,7 @@ def test_link_queued_ciphered_push_is_opened_before_the_reply(ciphered):
 
 
 def test_link_queued_plaintext_push_in_a_protected_association_is_refused(ciphered):
-    from pydlms.security.ciphering import wrap, wrap_general_glo
+    from pycosem.security.ciphering import wrap, wrap_general_glo
 
     srv, associate = ciphered
     good = notification(value=1)
@@ -355,8 +355,8 @@ def test_link_queued_plaintext_push_in_a_protected_association_is_refused(cipher
 
 
 def test_link_queued_tampered_push_is_refused(ciphered):
-    from pydlms.exceptions import AuthenticationError
-    from pydlms.security.ciphering import wrap, wrap_general_glo
+    from pycosem.exceptions import AuthenticationError
+    from pycosem.security.ciphering import wrap, wrap_general_glo
 
     srv, associate = ciphered
 
@@ -373,7 +373,7 @@ def test_link_queued_tampered_push_is_refused(ciphered):
 
 
 def test_link_queued_reply_is_not_a_push(ciphered):
-    from pydlms.security.ciphering import wrap
+    from pycosem.security.ciphering import wrap
 
     srv, associate = ciphered
 
@@ -405,7 +405,7 @@ AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
 
 @pytest.fixture
 def sim():
-    from pydlms.simulator import example_meter, serve
+    from pycosem.simulator import example_meter, serve
 
     meter = example_meter(encryption_key=EK, authentication_key=AK)
     servers = []
@@ -423,12 +423,12 @@ def sim():
 
 
 def _client(sim, hdlc=False, ciphered=False, **kw):
-    from pydlms.client import DlmsClient
-    from pydlms.simulator import ClientProfile
+    from pycosem.client import DlmsClient
+    from pycosem.simulator import ClientProfile
 
     if ciphered:
         pytest.importorskip("cryptography")
-        from pydlms.security.context import SecurityContext
+        from pycosem.security.context import SecurityContext
 
         sim.clients[16] = ClientProfile(ciphered=True)
         kw["security"] = SecurityContext(EK, AK, client_system_title=b"PYDCLNT1")
@@ -465,7 +465,7 @@ def test_simulator_push_before_the_response(sim, hdlc, ciphered, protection, fra
 
 @pytest.mark.parametrize("protection", [None, "general-glo"])
 def test_simulator_push_to_a_push_wport(sim, protection):
-    from pydlms.wrapper import WrapperLink
+    from pycosem.wrapper import WrapperLink
 
     with _client(sim, ciphered=protection is not None) as m:
         assert isinstance(m.link, WrapperLink)

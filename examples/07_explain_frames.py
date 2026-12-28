@@ -3,15 +3,15 @@
 
 Usage: 07_explain_frames.py [HEX [ENCRYPTION_KEY_HEX]]
 
-The same output as ``pydlms decode``. The default input is the Green Book
+The same output as ``pycosem decode``. The default input is the Green Book
 AARQ for the public client (LN referencing, no security) and a GET request for
 the clock, each in a TCP wrapper frame from client SAP 16 to logical device 1.
 """
 
 import sys
 
-from pydlms import explain
-from pydlms.wrapper import encode_wrapper
+from pycosem import explain
+from pycosem.wrapper import encode_wrapper
 
 AARQ = bytes.fromhex("601DA109060760857405080101BE10040E01000000065F1F0400007E1F04B0")
 GET_CLOCK = bytes.fromhex("C0010000080000010000FF0200")

@@ -3,17 +3,17 @@
 Builds [GXDLMSDirector](https://github.com/Gurux/GXDLMSDirector) (GPL-2.0-only,
 pinned by commit) under Mono and runs its conformance tests without the UI.
 Their names follow the DLMS UA conformance test plan (`T_HDLC_*`, `T_APPL_*`).
-The tester is a client that examines a meter, so it checks `pydlms.simulator`
-and the codecs under it, not `pydlms.Client`.
+The tester is a client that examines a meter, so it checks `pycosem.simulator`
+and the codecs under it, not `pycosem.Client`.
 
-    docker build -t pydlms-gurux-ctt tests/integration/gurux_ctt
+    docker build -t pycosem-gurux-ctt tests/integration/gurux_ctt
     pytest -m integration tests/integration/test_gurux_ctt.py
 
 This is not a DLMS UA certification. The runs use logical names: without
 security over the wrapper and HDLC, and over the wrapper with LLS and with
 HLS-GMAC and HLS-SHA256 under authenticated encryption (suite 0). By hand, against any meter:
 
-    docker run --rm --network host -v "$PWD/out:/results" pydlms-gurux-ctt \
+    docker run --rm --network host -v "$PWD/out:/results" pycosem-gurux-ctt \
         HOST PORT /results dev.InterfaceType=HDLC dev.ClientAddress=16 \
         dev.LogicalAddress=1 dev.PhysicalAddress=1
 

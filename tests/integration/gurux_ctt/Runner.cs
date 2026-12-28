@@ -52,7 +52,7 @@ namespace GXDLMSDirector
             Directory.CreateDirectory(results);
             GXNet media = new GXNet(NetworkType.Tcp, args[0], int.Parse(args[1]));
             GXDLMSDevice dev = new GXDLMSDevice(media);
-            dev.Name = "pydlms";
+            dev.Name = "pycosem";
             dev.MediaSettings = media.Settings;
             dev.UseLogicalNameReferencing = true;
             dev.WaitTime = 2;

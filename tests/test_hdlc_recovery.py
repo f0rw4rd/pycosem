@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import DlmsTimeoutError, FramingError, ProtocolError
-from pydlms.hdlc.connection import MAX_APDU_SIZE, HdlcLink
-from pydlms.hdlc.framing import FrameReader, FrameType, HdlcFrame, control_i, control_rr
-from pydlms.transports.base import LoopbackTransport
+from pycosem.exceptions import DlmsTimeoutError, FramingError, ProtocolError
+from pycosem.hdlc.connection import MAX_APDU_SIZE, HdlcLink
+from pycosem.hdlc.framing import FrameReader, FrameType, HdlcFrame, control_i, control_rr
+from pycosem.transports.base import LoopbackTransport
 from tests.test_hdlc import FakeMeter, make_link
 
 
@@ -310,6 +310,6 @@ def test_rr_flood_does_not_extend_the_wait():
 
 
 def encode_rr(meter, nr):
-    from pydlms.hdlc.framing import encode_frame
+    from pycosem.hdlc.framing import encode_frame
 
     return encode_frame(HdlcFrame(meter.client, meter.server, control_rr(nr)))

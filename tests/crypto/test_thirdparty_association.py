@@ -11,14 +11,14 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.tags import Tag
-from pydlms.association import Association, AssociationSettings
-from pydlms.client import DlmsClient
-from pydlms.exceptions import AuthenticationError, DlmsError
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import STATIC_UNIFIED_MODEL
-from pydlms.security.suites import SecurityPolicy, SecuritySuite
-from pydlms.simulator import ClientProfile, example_meter, serve
+from pycosem.apdu.tags import Tag
+from pycosem.association import Association, AssociationSettings
+from pycosem.client import DlmsClient
+from pycosem.exceptions import AuthenticationError, DlmsError
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import STATIC_UNIFIED_MODEL
+from pycosem.security.suites import SecurityPolicy, SecuritySuite
+from pycosem.simulator import ClientProfile, example_meter, serve
 from tests.crypto.test_thirdparty import AK16, EK16, TP, key, third_party
 from tests.crypto.thirdparty_meter import TpMeter
 from tests.test_association import ScriptedLink
@@ -31,7 +31,7 @@ class _Meter:
     """The simulator with a meter-side third party handler around its services."""
 
     def __init__(self, sign_answers: bool = True, answer_tp: bool = True) -> None:
-        from pydlms.security.hls import Mechanism
+        from pycosem.security.hls import Mechanism
 
         sim = example_meter(encryption_key=EK16, authentication_key=AK16)
         sim.clients[16] = ClientProfile(Mechanism.NONE, ciphered=True)

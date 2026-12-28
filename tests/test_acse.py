@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.acse import (
+from pycosem.apdu.acse import (
     AARE,
     AARQ,
     RLRE,
@@ -20,8 +20,8 @@ from pydlms.apdu.acse import (
     decode_acse,
     parse_ber,
 )
-from pydlms.apdu.xdlms import ConfirmedServiceError, Conformance, InitiateRequest, decode_apdu
-from pydlms.exceptions import DecodeError
+from pycosem.apdu.xdlms import ConfirmedServiceError, Conformance, InitiateRequest, decode_apdu
+from pycosem.exceptions import DecodeError
 
 INITIATE = bytes.fromhex("01000000065F1F0400007E1F04B0")
 AARQ_LN = bytes.fromhex("601DA109060760857405080101BE10040E" + INITIATE.hex())
@@ -100,8 +100,8 @@ def test_aare_hls():
 
 def test_ciphered_aarq_decrypts_with_greenbook_keys():
     pytest.importorskip("cryptography")
-    from pydlms.security.ciphering import unwrap
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.ciphering import unwrap
+    from pycosem.security.context import SecurityContext
     from tests.crypto.vectors import GB_AK, GB_EK
 
     aarq = AARQ.from_bytes(AARQ_CIPHERED_LLS)

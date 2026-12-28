@@ -9,17 +9,17 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import SecurityError, ServiceError
-from pydlms.security.suites import (
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import SecurityError, ServiceError
+from pycosem.security.suites import (
     SecurityPolicyBits,
     SecurityPolicyV0,
     security_policy_value,
     security_policy_weakens,
 )
-from pydlms.simulator import example_meter, serve
+from pycosem.simulator import example_meter, serve
 
 SS = "0.0.43.0.0.255"
 B = SecurityPolicyBits
@@ -54,7 +54,7 @@ def meter():
 
 
 def _ss():
-    from pydlms.obis import ObisCode
+    from pycosem.obis import ObisCode
 
     return ObisCode.parse(SS)
 

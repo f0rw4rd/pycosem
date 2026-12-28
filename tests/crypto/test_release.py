@@ -15,13 +15,13 @@ import os
 
 import pytest
 
-from pydlms.apdu.acse import AARE, RLRE, ApplicationContext
-from pydlms.apdu.xdlms import Conformance
-from pydlms.association import Association, AssociationSettings, AssociationState
-from pydlms.exceptions import AuthenticationError
-from pydlms.security.ciphering import wrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.suites import SecurityControl, SecurityPolicy
+from pycosem.apdu.acse import AARE, RLRE, ApplicationContext
+from pycosem.apdu.xdlms import Conformance
+from pycosem.association import Association, AssociationSettings, AssociationState
+from pycosem.exceptions import AuthenticationError
+from pycosem.security.ciphering import wrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.suites import SecurityControl, SecurityPolicy
 from tests.crypto.vectors import (
     E2_DEDICATED_KEY,
     E2_INITIATE_REQUEST,

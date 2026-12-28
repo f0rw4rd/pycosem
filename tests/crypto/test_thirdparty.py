@@ -1,7 +1,7 @@
 """Third-party protection layers (IEC 62056-5-3:2023 4.1.7, 5.7.3, Table 26, annex J).
 
 Known answer: none exists. Annex J has no byte example transcribed here
-(neither in pydlms nor in cB-Sigma dlms 26360a1, whose third-party tests
+(neither in pycosem nor in cB-Sigma dlms 26360a1, whose third-party tests
 build their frames). It is replaced by
 
 * an independent reconstruction: the TP's general-ciphering layer from
@@ -26,16 +26,16 @@ import logging
 
 import pytest
 
-from pydlms.apdu.tags import Tag
-from pydlms.exceptions import (
+from pycosem.apdu.tags import Tag
+from pycosem.exceptions import (
     AuthenticationError,
     DecodeError,
     DlmsError,
     KeyMissingError,
     SecurityError,
 )
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import (
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import (
     ONE_PASS_DH,
     STATIC_UNIFIED_MODEL,
     GeneralAad,
@@ -45,8 +45,8 @@ from pydlms.security.general import (
     wrap_general_ciphering,
     wrap_general_signing,
 )
-from pydlms.security.suites import SecurityPolicy
-from pydlms.security.thirdparty import (
+from pycosem.security.suites import SecurityPolicy
+from pycosem.security.thirdparty import (
     ThirdParty,
     nest,
     unnest,
@@ -326,7 +326,7 @@ def test_request_reconstructed_with_cryptography():
     from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-    from pydlms.security.ec import algorithm_id
+    from pycosem.security.ec import algorithm_id
 
     tp = third_party(1, policy=AE, key_agreement=STATIC_UNIFIED_MODEL)
     request = nest(tp, client_ctx(1), REQUEST)
@@ -408,7 +408,7 @@ def test_every_answer_byte_tampered_fails(mode, forms):
 def test_tampered_answer_inside_the_clients_layer_fails():
     """A J.3 answer is unauthenticated on its own; the client's layer around
     it is what protects it: every octet of the whole frame flipped fails."""
-    from pydlms.security.ciphering import unwrap, wrap_general_glo
+    from pycosem.security.ciphering import unwrap, wrap_general_glo
 
     tp = third_party(1, signed_responses=False, accept_unprotected_responses=True)
     _, answer = exchange(tp, meter(1, sign_answers=False), client_ctx(1))
@@ -630,7 +630,7 @@ def test_unprotected_answer_needs_the_opt_in():
 
 
 def test_unprotected_form_is_never_accepted_as_the_clients_own_layer():
-    from pydlms.security.ciphering import unwrap
+    from pycosem.security.ciphering import unwrap
 
     ours = wrap_unprotected_general_ciphering(1, RESPONSE, METER, CLIENT)
     with pytest.raises(DlmsError):
@@ -641,19 +641,19 @@ def test_unprotected_form_is_never_accepted_as_the_clients_own_layer():
 
 
 def test_no_key_in_repr_or_logs(caplog):
-    from pydlms.debug import TRACE
+    from pycosem.debug import TRACE
 
     tp = third_party(1, policy=AE)
     text = repr(tp)
     assert "***" in text and AK16.hex() not in text
-    caplog.set_level(TRACE, logger="pydlms")
+    caplog.set_level(TRACE, logger="pycosem")
     _, answer = exchange(tp, meter(1), client_ctx(1))
     unnest(tp, client_ctx(1), answer)
     logged = caplog.text.replace(" ", "").lower()
     assert AK16.hex() not in logged
     d = key("tp-sign", 1).private_numbers().private_value.to_bytes(32, "big").hex()
     assert d not in logged
-    assert logging.getLogger("pydlms").isEnabledFor(TRACE)
+    assert logging.getLogger("pycosem").isEnabledFor(TRACE)
 
 
 # --- answers recorded from the cB-Sigma meter -----------------------------------------------
@@ -705,7 +705,7 @@ def test_cb_sigma_answers_open(name):
     tp, ctx = _go_tp(suite, **kw)
     assert unnest(tp, ctx, getattr(f, name)) == f.GET_RESPONSE
     if name != "S1_UNPROTECTED":
-        # The pydlms default forms do not open them.
+        # The pycosem default forms do not open them.
         default = third_party(suite, **kw)
         default.system_title = f.TP_TITLE
         with pytest.raises(DlmsError):

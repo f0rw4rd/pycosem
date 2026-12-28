@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import ReplayError
-from pydlms.security.ciphering import unwrap, wrap
-from pydlms.security.context import SecurityContext
+from pycosem.exceptions import ReplayError
+from pycosem.security.ciphering import unwrap, wrap
+from pycosem.security.context import SecurityContext
 from tests.crypto.vectors import GB_AK, GB_EK, GB_PLAINTEXT
 
 TITLE = b"ABCDEFGH"
@@ -89,7 +89,7 @@ def _enc_only(ic: int, payload: bytes) -> bytes:
 def test_unauthenticated_apdu_cannot_poison_the_counter():
     """Counter poisoning: a forged enc-only APDU with IC 0xFFFFFFFF used to be
     stored, so every genuine reply after it was rejected as stale."""
-    from pydlms.security.suites import SecurityControl, SecurityPolicy
+    from pycosem.security.suites import SecurityControl, SecurityPolicy
 
     rx = SecurityContext(GB_EK, GB_AK, server_system_title=TITLE, policy=SecurityPolicy.ENCRYPTED)
     unwrap(rx, _enc_only(0xFFFFFFFF, bytes(9)))  # garbage plaintext, no tag
@@ -101,7 +101,7 @@ def test_unauthenticated_apdu_cannot_poison_the_counter():
 
 
 def test_unauthenticated_apdu_is_still_checked():
-    from pydlms.security.suites import SecurityPolicy
+    from pycosem.security.suites import SecurityPolicy
 
     rx = SecurityContext(GB_EK, GB_AK, server_system_title=TITLE, policy=SecurityPolicy.ENCRYPTED)
     tx = SecurityContext(GB_EK, GB_AK, client_system_title=TITLE, invocation_counter=10)

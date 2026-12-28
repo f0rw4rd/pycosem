@@ -2,7 +2,7 @@
 client library builds with fresh keys on every run, and suite 1/2 ECDH + KDF
 against Gurux's own functions.
 
-Image: ``docker build -t pydlms-gurux-client tests/integration/gurux_client``
+Image: ``docker build -t pycosem-gurux-client tests/integration/gurux_client``
 (the Dockerfile lists the Gurux defects patched for this). The frozen,
 offline variant of this check is ``tests/crypto/test_gurux_general_frames.py``.
 """
@@ -14,12 +14,12 @@ import subprocess
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError
-from pydlms.security.ciphering import unwrap
-from pydlms.security.context import SecurityContext
+from pycosem.exceptions import AuthenticationError
+from pycosem.security.ciphering import unwrap
+from pycosem.security.context import SecurityContext
 
 pytestmark = pytest.mark.integration
-IMAGE = "pydlms-gurux-client"
+IMAGE = "pycosem-gurux-client"
 # Per suite, as hardcoded in the harness (Program.cs).
 EK = {
     1: bytes.fromhex("000102030405060708090A0B0C0D0E0F"),
@@ -50,10 +50,10 @@ def image():
 
 @pytest.mark.parametrize("suite", [1, 2])
 @pytest.mark.parametrize("mode", ["general-ciphering", "general-signing", "static-unified"])
-def test_pydlms_unwraps_gurux_apdu(image, mode, suite):
+def test_pycosem_unwraps_gurux_apdu(image, mode, suite):
     import os
 
-    from pydlms.security import ec
+    from pycosem.security import ec
 
     def hex_priv(key) -> str:
         size = 32 if suite == 1 else 48
@@ -112,7 +112,7 @@ def test_pydlms_unwraps_gurux_apdu(image, mode, suite):
 def test_ecdh_and_kdf_match_gurux(image, suite):
     import os
 
-    from pydlms.security import ec
+    from pycosem.security import ec
 
     own = ec.generate_private_key(suite)
     peer = ec.generate_private_key(suite)

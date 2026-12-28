@@ -51,5 +51,5 @@ def require_image(image: str, build_dir: str | None = None) -> None:
         ["docker", "image", "inspect", image], capture_output=True, check=False
     )
     if found.returncode:
-        build_dir = build_dir or f"tests/interop/{image.removeprefix('pydlms-interop-')}"
+        build_dir = build_dir or f"tests/interop/{image.removeprefix('pycosem-interop-')}"
         pytest.skip(f"image {image} missing: docker build -t {image} {build_dir}")

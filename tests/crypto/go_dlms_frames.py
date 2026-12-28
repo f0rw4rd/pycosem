@@ -1,9 +1,9 @@
 """general-ciphering and general-signing APDUs produced by cB-Sigma dlms.
 
-Provenance: the ``pydlms-interop-go-dlms`` image built from
+Provenance: the ``pycosem-interop-go-dlms`` image built from
 ``tests/interop/go-dlms/Dockerfile`` (github.com/cB-Sigma/dlms, Apache-2.0,
 commit ``26360a13e5d8f1da0fba1758118adaaa00be2ccf``, tag v0.3.0; the build
-checks the commit), run as ``server``. A pydlms client using the opt-in
+checks the commit), run as ``server``. A pycosem client using the opt-in
 (``general_aad=WITH_HEADER`` resp. ``signing_form=LENGTH_PREFIXED_CONTENT``)
 associated and read ``1.0.1.8.0.255`` attribute 2 (12345678); the inbound
 APDUs were recorded verbatim on 2026-10-16. Keys and titles are the

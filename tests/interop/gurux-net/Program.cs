@@ -1,7 +1,7 @@
 // Oracle adapter for Gurux.DLMS.Net (tests/interop/PROTOCOL.md): one request
 // per stdin line, one JSON object per stdout line. Test harness only; built
 // and run by tests/interop/gurux-net/Dockerfile against the pinned Gurux
-// library, as a separate process. No Gurux code is copied into pydlms.
+// library, as a separate process. No Gurux code is copied into pycosem.
 //
 // Which Gurux code answers each op:
 //   data         accept/reject: GXCommon.GetData, the decoder GXDLMSClient
@@ -578,7 +578,7 @@ static class Program
     }
 
     // Translator element (the operation itself, below a GetRequest/... wrapper
-    // where there is one) -> pydlms kind.
+    // where there is one) -> pycosem kind.
     static readonly Dictionary<string, string> Kinds = new Dictionary<string, string>
     {
         ["GetRequestNormal"] = "get-request-normal",
@@ -817,7 +817,7 @@ static class Program
     }
 
     // Gurux's Conformance enum gives BIT STRING bit n the flag 1 << n
-    // (ReservedZero, bit 0, is 0x1); pydlms keeps the three octets as a
+    // (ReservedZero, bit 0, is 0x1); pycosem keeps the three octets as a
     // big-endian integer, where bit 0 (first octet's MSB) is 0x800000. Same
     // bits, opposite numbering: map 1 << n to 1 << (23 - n).
     static long ConformanceValue(XElement e)

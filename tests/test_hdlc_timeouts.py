@@ -13,14 +13,14 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.client import SERIAL_INTER_OCTET_TIMEOUT, DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import DlmsTimeoutError, LinkLostError, ProtocolError
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.connection import HdlcLink, HdlcState
-from pydlms.hdlc.framing import FrameReader, FrameType, HdlcFrame, encode_frame
-from pydlms.transports.base import LoopbackTransport
+from pycosem.client import SERIAL_INTER_OCTET_TIMEOUT, DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import DlmsTimeoutError, LinkLostError, ProtocolError
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.connection import HdlcLink, HdlcState
+from pycosem.hdlc.framing import FrameReader, FrameType, HdlcFrame, encode_frame
+from pycosem.transports.base import LoopbackTransport
 from tests.test_hdlc import E450_FIRST, FakeMeter
 
 
@@ -251,7 +251,7 @@ def test_tcp_hdlc_has_no_inter_octet_timeout():
 
 @pytest.fixture
 def hdlc_meter():
-    from pydlms.simulator import example_meter, serve
+    from pycosem.simulator import example_meter, serve
 
     sim = example_meter()
     server = serve(sim, hdlc=True)
@@ -280,7 +280,7 @@ def test_read_hdlc_inactivity_timeout_without_apply(hdlc_meter):
 
 
 def test_read_hdlc_inactivity_timeout_refuses_a_non_integer(hdlc_meter):
-    from pydlms.exceptions import DecodeError
+    from pycosem.exceptions import DecodeError
 
     sim, (host, port) = hdlc_meter
     sim.add_object(

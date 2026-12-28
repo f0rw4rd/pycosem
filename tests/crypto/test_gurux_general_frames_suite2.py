@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError, DecodeError, SecurityError
-from pydlms.security.ciphering import unwrap
-from pydlms.security.context import SecurityContext
+from pycosem.exceptions import AuthenticationError, DecodeError, SecurityError
+from pycosem.security.ciphering import unwrap
+from pycosem.security.context import SecurityContext
 
 ec = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ec")
 

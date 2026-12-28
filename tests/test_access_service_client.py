@@ -16,19 +16,19 @@ import logging
 
 import pytest
 
-from pydlms import AccessAction, AccessGet, AccessOutcome, AccessSet
-from pydlms.apdu import xdlms
-from pydlms.apdu.acse import AARE, ApplicationContext
-from pydlms.apdu.gbt import decode_gbt
-from pydlms.apdu.tags import Tag
-from pydlms.association import Association, AssociationSettings
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import ActionResult, DataAccessResult
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import ProtocolError, ServiceError
-from pydlms.obis import ObisCode
-from pydlms.simulator import example_meter, serve
+from pycosem import AccessAction, AccessGet, AccessOutcome, AccessSet
+from pycosem.apdu import xdlms
+from pycosem.apdu.acse import AARE, ApplicationContext
+from pycosem.apdu.gbt import decode_gbt
+from pycosem.apdu.tags import Tag
+from pycosem.association import Association, AssociationSettings
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import ActionResult, DataAccessResult
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import ProtocolError, ServiceError
+from pycosem.obis import ObisCode
+from pycosem.simulator import example_meter, serve
 from tests.test_association import ScriptedLink
 
 ACCESS = xdlms.Conformance.ACCESS
@@ -149,7 +149,7 @@ def test_oversized_access_without_gbt_is_refused_and_with_gbt_is_split():
 
 def _ciphered_association(protection, responses=(), dedicated=False):
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     security = SecurityContext(EK, AK, client_system_title=b"PYDCLNT1")
     security.server_system_title = b"PYD\x00\x00\x00\x00\x01"
@@ -165,7 +165,7 @@ def _ciphered_association(protection, responses=(), dedicated=False):
         ),
     )
     # associated by hand: the ciphered AARE exchange is covered elsewhere
-    from pydlms.association import AssociationState
+    from pycosem.association import AssociationState
 
     assoc.state = AssociationState.ASSOCIATED
     assoc.negotiated_conformance = conf
@@ -186,7 +186,7 @@ def _ciphered_association(protection, responses=(), dedicated=False):
 )
 def test_access_goes_out_as_general_glo_or_ded(caplog, protection, dedicated, tag):
     assoc, _, _ = _ciphered_association(protection, dedicated=dedicated)
-    with caplog.at_level(logging.INFO, logger="pydlms.association"):
+    with caplog.at_level(logging.INFO, logger="pycosem.association"):
         protected = assoc._protect(_get(0xC0000001))
         assoc._protect(_get(0xC0000002))
     assert protected[0] == tag
@@ -214,7 +214,7 @@ def test_general_ciphering_keeps_its_envelope_for_access():
 
 
 def test_protection_overhead_accounts_for_the_access_envelope():
-    from pydlms import association as a
+    from pycosem import association as a
 
     assoc, _, _ = _ciphered_association("glo")
     assert assoc.protection_overhead() == a._GLO_OVERHEAD
@@ -260,9 +260,9 @@ def client(meter, hdlc=False, **kw) -> DlmsClient:
 
 def ciphered(meter, protection="glo"):
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile
 
     meter.clients[16] = ClientProfile(Mechanism.HLS_GMAC, ciphered=True)
     return {
@@ -381,7 +381,7 @@ def test_access_needs_negotiation(meter):
 
 
 def test_simulator_refuses_access_when_not_negotiated(meter):
-    from pydlms.simulator import _Session
+    from pycosem.simulator import _Session
 
     session = _Session(associated=True)
     raw = _get(0xC0000001)

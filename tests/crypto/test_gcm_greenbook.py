@@ -12,8 +12,8 @@ tests/crypto/handle_provider.py): both must give the same bytes.
 
 from __future__ import annotations
 
-from pydlms.security import gcm
-from pydlms.security.suites import SecurityControl
+from pycosem.security import gcm
+from pycosem.security.suites import SecurityControl
 from tests.crypto.vectors import (
     GB_AK,
     GB_CIPHERTEXT,
@@ -66,8 +66,8 @@ def test_tag_is_twelve_octets():
 
 def test_ciphered_apdu_bytes(crypto):
     """The full glo-get-request of the example: C8 1E 30 01234567 C || T."""
-    from pydlms.security.ciphering import unwrap, wrap
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.ciphering import unwrap, wrap
+    from pycosem.security.context import SecurityContext
 
     ctx = SecurityContext(
         crypto.ref(GB_EK),

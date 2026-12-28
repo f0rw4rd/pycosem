@@ -9,7 +9,7 @@ import datetime as dt
 
 from _meter import HOST, connect
 
-from pydlms.cosem.enums import DataAccessResult
+from pycosem.cosem.enums import DataAccessResult
 
 with connect() as meter:
     # GET-Request-With-List: one round trip; a failed item is a result, not an exception

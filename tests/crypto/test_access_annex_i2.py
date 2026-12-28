@@ -6,7 +6,7 @@ Diffie-Hellman), as transcribed in cB-Sigma dlms (Apache-2.0)
 request and its response. Their GCM tags are not reproducible (cB-Sigma
 finding F-171, ``test_general_divergence.py``), so the ciphertext is opened
 with the counter stream alone, as cB-Sigma's ``openCT`` does; what is
-checked here is that the request is the Table F.10 ACCESS request pydlms
+checked here is that the request is the Table F.10 ACCESS request pycosem
 decodes and re-encodes byte for byte, and that the response is an ACCESS
 response with one zero octet more than the request's layout allows (see
 :data:`I2_RESPONSE_AS_PRINTED`).
@@ -16,16 +16,16 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.xdlms import (
+from pycosem.apdu.xdlms import (
     AccessRequest,
     AccessResponse,
     AccessResponseGet,
     AccessResponseSet,
     decode_apdu,
 )
-from pydlms.cosem.enums import DataAccessResult
-from pydlms.exceptions import DecodeError
-from pydlms.security import gcm
+from pycosem.cosem.enums import DataAccessResult
+from pycosem.exceptions import DecodeError
+from pycosem.security import gcm
 from tests.crypto.vectors import (
     I2_EK_GC_C,
     I2_EK_GC_S,
@@ -57,7 +57,7 @@ def test_annex_i2_request_is_the_table_f10_access_request():
 #: request in the same annex (and the layout Gurux, jDLMS and cB-Sigma
 #: implement) has two: an empty date-time and the absent request echo. With
 #: either zero octet left out it is :data:`I2_RESPONSE`. No reader decodes
-#: the annex form (Gurux, cB-Sigma and pydlms read a data count of 0, four
+#: the annex form (Gurux, cB-Sigma and pycosem read a data count of 0, four
 #: results and then the data as results); no guess is made at the extra octet.
 #: The annex text was not read here, so this may be a transcription or an
 #: annex error; it is recorded as a finding.

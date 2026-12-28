@@ -1,10 +1,10 @@
 # GuruxDLMS.c (ANSI C, GPL-2.0 / commercial) as a separate process for the
-# pydlms interop harness.
+# pycosem interop harness.
 #
-#   docker build -t pydlms-interop-gurux-c tests/interop/c-servers/gurux-c
+#   docker build -t pycosem-interop-gurux-c tests/interop/c-servers/gurux-c
 #
 # Default command: the oracle adapter (tests/interop/PROTOCOL.md, op data).
-# "client <args>": GuruxDLMSClientExample (phase 4, reads pydlms simulate).
+# "client <args>": GuruxDLMSClientExample (phase 4, reads pycosem simulate).
 # "server": GuruxDLMSServerExample, ports from its main.c startServers:
 #   4060 SN/HDLC  4061 LN/HDLC  4062 SN/wrapper  4063 LN/wrapper
 #   4064 LN/HDLC with IEC 62056-21 mode E
@@ -31,9 +31,9 @@ WORKDIR /src/GuruxDLMSClientExample
 # The Linux branch of com_initializeOpticalHead() lacks the Windows branch's
 # "no serial port: return 0" guard and calls tcsetattr(-1) on every TCP
 # connection ("Failed to Open port. tcsetattr failed."). Add the same guard.
-RUN sed -i 's|^    struct termios options;$|    struct termios options;\n    if (connection->comPort == -1) return 0; /* pydlms harness */|' \
+RUN sed -i 's|^    struct termios options;$|    struct termios options;\n    if (connection->comPort == -1) return 0; /* pycosem harness */|' \
         src/communication.c \
-    && grep -q 'pydlms harness' src/communication.c
+    && grep -q 'pycosem harness' src/communication.c
 RUN mkdir -p obj bin && make CFLAGS="-std=gnu99 -Wall -I. -fcommon" \
     && test -x bin/gurux.dlms.client.bin
 COPY adapter.c /src/adapter/adapter.c

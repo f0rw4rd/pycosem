@@ -1,14 +1,14 @@
 # The Gurux.DLMS.Net *client* library as an independent generator of
 # general-ciphering (0xDD, one-pass Diffie-Hellman) and general-signing
-# (0xDF) APDUs, which pydlms must decrypt and verify. GPL-2.0-only; fetched
+# (0xDF) APDUs, which pycosem must decrypt and verify. GPL-2.0-only; fetched
 # and built here, only run as a separate process. No Gurux code is copied
-# into pydlms.
+# into pycosem.
 #
-# Build:  docker build -t pydlms-gurux-client tests/integration/gurux_client
-# Run:    docker run --rm pydlms-gurux-client MODE SIGN_PRIV KA_PUB SIGN_PUB
+# Build:  docker build -t pycosem-gurux-client tests/integration/gurux_client
+# Run:    docker run --rm pycosem-gurux-client MODE SIGN_PRIV KA_PUB SIGN_PUB
 #         MODE is general-ciphering or general-signing; keys are hex (P-256
 #         private scalar, public X||Y). Prints one WRAPPER frame per line.
-#         docker run --rm -i pydlms-gurux-client translate simple [EK AK]
+#         docker run --rm -i pycosem-gurux-client translate simple [EK AK]
 #         is GXDLMSTranslator as an XML oracle (tests/gurux_xml_corpus.py).
 
 ARG GURUX_REPO=https://github.com/Gurux/Gurux.DLMS.Net.git

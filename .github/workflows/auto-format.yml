@@ -8,7 +8,7 @@
 # Security notes:
 #   - persist-credentials: false prevents token leakage to later steps
 #   - Token is only used explicitly in the push step via remote URL
-#   - Only stages pydlms/ files (not git add -A) to prevent unintended commits
+#   - Only stages pycosem/ files (not git add -A) to prevent unintended commits
 #   - Only runs on pull_request events
 #   - Skipped for fork PRs: their branch does not exist in this repo and
 #     the pull_request token is read-only for forks, so the push cannot
@@ -48,13 +48,13 @@ jobs:
           pip install --only-binary=:all: "ruff==0.17.7"
 
       - name: Run ruff format
-        run: ruff format pydlms/
+        run: ruff format pycosem/
 
       - name: Commit and push formatting changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-          git add pydlms/
+          git add pycosem/
           git diff --staged --quiet || git commit -m "style: auto-format with ruff"
           git push

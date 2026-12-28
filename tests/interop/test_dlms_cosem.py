@@ -2,9 +2,9 @@
 
 Phase 2 (codec differential over tests/interop/corpus.py), the decipher
 check, a few targeted probes, and phase 4 (dlms-cosem's TCP client reading
-the pydlms simulator).
+the pycosem simulator).
 
-Build: docker build -t pydlms-interop-dlms-cosem tests/interop/dlms-cosem
+Build: docker build -t pycosem-interop-dlms-cosem tests/interop/dlms-cosem
 Run:   pytest -m integration tests/interop/test_dlms_cosem.py
 """
 
@@ -22,14 +22,14 @@ from tests.interop.oracle import Oracle, require_image
 
 pytestmark = pytest.mark.integration
 
-IMAGE = "pydlms-interop-dlms-cosem"
+IMAGE = "pycosem-interop-dlms-cosem"
 
 # --- why each item differs; verdicts and Green/Blue Book cites in the findings doc ---
 DATETIME = (
     "dlms-cosem keeps date-time as a Python datetime: day-of-week, 0xFF (not specified) "
-    "hundredths and the clock status do not survive (Blue Book 4.1.6.1); pydlms keeps octets"
+    "hundredths and the clock status do not survive (Blue Book 4.1.6.1); pycosem keeps octets"
 )
-VISIBLE = "visible-string octet 0xE9: dlms-cosem decodes ASCII only, pydlms latin-1 by design"
+VISIBLE = "visible-string octet 0xE9: dlms-cosem decodes ASCII only, pycosem latin-1 by design"
 ARRAY_ENC = (
     "dlms-cosem DataArray.to_bytes appends bytes to a bytearray (TypeError; upstream a1107ba)"
 )
@@ -38,10 +38,10 @@ LEN_ENC = "dlms-cosem writes a length as one octet (no 0x8N long form): 256 over
 ENUM = "code undefined in the Green Book ENUMERATED: dlms-cosem's IntEnum rejects the APDU"
 EXC_IC = (
     "ExceptionResponse service-error 6 without its mandatory Unsigned32: dlms-cosem invents 0, "
-    "pydlms rejects it (fixed in 7c98299)"
+    "pycosem rejects it (fixed in 7c98299)"
 )
 CSE_SCOPE = (
-    "ServiceError choice [8] (change-scope) is not used by DLMS: pydlms rejects it "
+    "ServiceError choice [8] (change-scope) is not used by DLMS: pycosem rejects it "
     "(120f85e), dlms-cosem reads it as DataScopeError"
 )
 CSE_SERVICE = "ConfirmedServiceError service [10]: dlms-cosem knows only initiate/read/write"
@@ -53,7 +53,7 @@ RELEASE_EMPTY = "RLRQ/RLRE with no fields (all OPTIONAL): dlms-cosem IndexError"
 CLASS_ID = "class_id not in dlms-cosem's CosemInterface enum rejects the whole APDU"
 DN_TAGGED = (
     "DataNotification date-time sent Data-tagged (09 0C, Kaifa): dlms-cosem reads the first "
-    "octet as a presence flag and misparses; pydlms accepts it deliberately"
+    "octet as a presence flag and misparses; pycosem accepts it deliberately"
 )
 ENC_ONLY = "security control without authentication (no GCM tag, no AK): dlms-cosem cannot decipher"
 
@@ -107,10 +107,10 @@ KNOWN = {
     "apdu:exception-0-5": ("only-oracle-rejects", ENUM),
     "apdu:exception-0-7": ("only-oracle-rejects", ENUM),
     "apdu:exception-1-0": ("only-oracle-rejects", ENUM),
-    "apdu:exception-1-6": ("only-pydlms-rejects", EXC_IC),
+    "apdu:exception-1-6": ("only-pycosem-rejects", EXC_IC),
     "apdu:exception-1-7": ("only-oracle-rejects", ENUM),
     "apdu:exception-2-0": ("only-oracle-rejects", ENUM),
-    "apdu:exception-2-6": ("only-pydlms-rejects", EXC_IC),
+    "apdu:exception-2-6": ("only-pycosem-rejects", EXC_IC),
     "apdu:exception-2-7": ("only-oracle-rejects", ENUM),
     "apdu:cse-0-7": ("only-oracle-rejects", ENUM),
     "apdu:cse-1-5": ("only-oracle-rejects", ENUM),
@@ -134,7 +134,7 @@ KNOWN = {
     "apdu:cse-6-5": ("only-oracle-rejects", ENUM),
     "apdu:cse-6-6": ("only-oracle-rejects", ENUM),
     "apdu:cse-6-7": ("only-oracle-rejects", ENUM),
-    "apdu:cse-8-0": ("only-pydlms-rejects", CSE_SCOPE),
+    "apdu:cse-8-0": ("only-pycosem-rejects", CSE_SCOPE),
     "apdu:cse-service-10": ("only-oracle-rejects", CSE_SERVICE),
     "apdu:conformance-5": ("disagree", CONF),
     "apdu:conformance-8": ("disagree", CONF),
@@ -187,7 +187,7 @@ COUNTS = {
         "unsupported": 60,
         "disagree": 17,
         "only-oracle-rejects": 60,
-        "only-pydlms-rejects": 3,
+        "only-pycosem-rejects": 3,
         "both-reject": 11,
     },
     "push": {"agree": 2, "disagree": 8, "only-oracle-rejects": 2, "both-reject": 4},
@@ -231,8 +231,8 @@ def test_outcome_counts(rows):
 def test_push_bodies_all_agree(rows):
     """date_time is lossy in dlms-cosem; every push it can decipher has the same body."""
     for r in rows:
-        if r["op"] == "push" and r["pydlms"]["ok"] and r["oracle"]["ok"]:
-            assert r["oracle"]["result"]["body"] == r["pydlms"]["result"]["body"], r["name"]
+        if r["op"] == "push" and r["pycosem"]["ok"] and r["oracle"]["ok"]:
+            assert r["oracle"]["result"]["body"] == r["pycosem"]["result"]["body"], r["name"]
 
 
 def _decrypt_lines():
@@ -270,14 +270,14 @@ def test_decrypt(oracle):
 # dlms-cosem defects that the corpus (valid values only) does not reach.
 PROBES = {
     # A-XDR value shorter than its type: dlms-cosem fills in instead of rejecting.
-    "data 0f": "only-pydlms-rejects",
-    "data 12ff": "only-pydlms-rejects",
-    "data 0905aabb": "only-pydlms-rejects",
-    "data 0104110111": "only-pydlms-rejects",  # missing elements become null-data
-    "apdu c401c1000600bc": "only-pydlms-rejects",
+    "data 0f": "only-pycosem-rejects",
+    "data 12ff": "only-pycosem-rejects",
+    "data 0905aabb": "only-pycosem-rejects",
+    "data 0104110111": "only-pycosem-rejects",  # missing elements become null-data
+    "apdu c401c1000600bc": "only-pycosem-rejects",
     # A trailing octet after a complete APDU is ignored.
-    "apdu c401c1000600bc614eff": "only-pydlms-rejects",
-    "apdu 0e01060100": "only-pydlms-rejects",
+    "apdu c401c1000600bc614eff": "only-pycosem-rejects",
+    "apdu 0e01060100": "only-pycosem-rejects",
     # A-XDR long-form length 0x81 C8: dlms-cosem writes C8.
     "encode-data " + json.dumps({"t": "octet-string", "v": "ab" * 200}): "disagree",
 }
@@ -287,15 +287,15 @@ def test_probes(oracle):
     assert {line: compare.classify(line, oracle)["outcome"] for line in PROBES} == PROBES
 
 
-# --- phase 4: dlms-cosem's client against pydlms simulate ------------------------------
+# --- phase 4: dlms-cosem's client against pycosem simulate ------------------------------
 
 EK = "000102030405060708090a0b0c0d0e0f"
 AK = "d0d1d2d3d4d5d6d7d8d9dadbdcdddedf"
 
 
 def _reverse(*args: str):
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile, example_meter, serve
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile, example_meter, serve
 
     keys = {}
     if args and args[0] == "gmac":
@@ -325,8 +325,8 @@ def _reverse(*args: str):
 
 
 def _expected(meter) -> dict:
-    from pydlms.cosem.interface_classes import ClassId
-    from pydlms.obis import ObisCode
+    from pycosem.cosem.interface_classes import ClassId
+    from pycosem.obis import ObisCode
 
     def value(cid, obis, attr):
         return data_json(meter.objects[(cid, ObisCode.parse(obis))][attr])

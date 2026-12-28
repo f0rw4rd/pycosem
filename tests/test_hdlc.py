@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import ChecksumError, FramingError, ProtocolError
-from pydlms.hdlc.address import HdlcAddress, decode_address, read_address
-from pydlms.hdlc.connection import HdlcLink, HdlcParameters, HdlcState
-from pydlms.hdlc.crc import crc16_x25, fcs_bytes
-from pydlms.hdlc.framing import (
+from pycosem.exceptions import ChecksumError, FramingError, ProtocolError
+from pycosem.hdlc.address import HdlcAddress, decode_address, read_address
+from pycosem.hdlc.connection import HdlcLink, HdlcParameters, HdlcState
+from pycosem.hdlc.crc import crc16_x25, fcs_bytes
+from pycosem.hdlc.framing import (
     LLC_RESPONSE,
     FrameReader,
     FrameType,
@@ -20,7 +20,7 @@ from pydlms.hdlc.framing import (
     encode_frame,
     strip_llc,
 )
-from pydlms.transports.base import LoopbackTransport
+from pycosem.transports.base import LoopbackTransport
 
 # A real L+G E450 push frame (esphome-libs/dlms_parser hdlc_landis_gyr_e450, Apache-2.0).
 E450_FIRST = bytes.fromhex(
@@ -368,7 +368,7 @@ def test_link_dm_on_snrm():
 
 
 def test_link_timeout_retries_snrm():
-    from pydlms.exceptions import DlmsTimeoutError
+    from pycosem.exceptions import DlmsTimeoutError
 
     transport = LoopbackTransport(lambda data: b"")
     link = HdlcLink(transport, timeout=0.05, retries=2)
@@ -444,7 +444,7 @@ def test_link_waits_while_meter_reports_rnr():
 
 
 def test_link_gives_up_on_a_meter_that_stays_busy():
-    from pydlms.exceptions import DlmsTimeoutError
+    from pycosem.exceptions import DlmsTimeoutError
 
     meter = BusyMeter(busy=100, max_info=32)
     link = make_link(meter, busy_polls=3, busy_interval=0)
@@ -569,7 +569,7 @@ def test_link_rej_while_waiting_is_protocol_error_not_value_error():
 
 
 def test_link_unknown_frame_while_waiting_is_dlms_error():
-    from pydlms.exceptions import DlmsError
+    from pycosem.exceptions import DlmsError
 
     meter = FakeMeter()
     link = make_link(meter, retries=0)
@@ -594,7 +594,7 @@ def test_link_discards_frame_from_another_server():
 
 
 def test_link_times_out_when_only_another_server_answers():
-    from pydlms.exceptions import DlmsTimeoutError
+    from pycosem.exceptions import DlmsTimeoutError
 
     meter = FakeMeter()
     link = make_link(meter, retries=0)
@@ -624,7 +624,7 @@ def _addressed_meter(server: HdlcAddress) -> FakeMeter:
     ],
 )
 def test_link_server_address_matching(configured, answering, accepted):
-    from pydlms.exceptions import DlmsTimeoutError
+    from pycosem.exceptions import DlmsTimeoutError
 
     meter = _addressed_meter(answering)
     link = HdlcLink(LoopbackTransport(meter), server_address=configured, timeout=0.05, retries=0)
@@ -693,9 +693,9 @@ def test_disconnected_link_receive_apdu_still_returns_pushes():
 
 
 def test_client_read_push_returns_push_queued_during_request():
-    from pydlms.apdu.xdlms import DataNotification
-    from pydlms.client import DlmsClient
-    from pydlms.cosem.data import DlmsData
+    from pycosem.apdu.xdlms import DataNotification
+    from pycosem.client import DlmsClient
+    from pycosem.cosem.data import DlmsData
 
     note = DataNotification(7, DlmsData.structure([DlmsData.uint32(42)])).to_bytes()
     meter = FakeMeter()

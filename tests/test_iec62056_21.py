@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import ChecksumError, FramingError
-from pydlms.transports import iec62056_21, serial
-from pydlms.transports.iec62056_21 import (
+from pycosem.exceptions import ChecksumError, FramingError
+from pycosem.transports import iec62056_21, serial
+from pycosem.transports.iec62056_21 import (
     BREAK,
     SIGN_OFF,
     CommandMessage,

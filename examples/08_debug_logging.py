@@ -9,7 +9,7 @@ import os
 
 from _meter import connect
 
-from pydlms import enable_debug
+from pycosem import enable_debug
 
 layers = os.environ.get("DLMS_LAYERS")
 enable_debug("TRACE", layers=layers.split(",") if layers else None)

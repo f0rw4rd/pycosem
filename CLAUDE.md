@@ -5,15 +5,16 @@ working in this repository.
 
 ## Project overview
 
-`pydlms` is a pure-Python **DLMS/COSEM client library** (IEC 62056) for reading
+`pycosem` is a pure-Python **DLMS/COSEM client library** (IEC 62056) for reading
 smart meters. It is a general-purpose interface library, NOT a security tool.
 Packet definitions use the `construct` library; higher layers orchestrate them.
 
-The PyPI distribution is `pydlms-client`; the import name is `pydlms`. The
+Distribution, import, command and repo are all `pycosem` (up to 0.1.0:
+`pydlms-client`, `import pydlms`). The
 package supports Python 3.10 and newer. `construct>=2.10,<3` is the only
 required runtime dependency (keep that pin); `cryptography` (extra `crypto`)
 adds AES-GCM ciphering, HLS and suites 1/2, `pyserial` (extra `serial`) adds
-HDLC, optical and M-Bus transports. Status is alpha (`pydlms.__version__`); the
+HDLC, optical and M-Bus transports. Status is alpha (`pycosem.__version__`); the
 public surface is unstable until 1.0.
 
 Dual-licensed GPL-3.0-only + commercial, mirroring the sibling libs profinet-py
@@ -28,7 +29,7 @@ utility-operated production infrastructure.
 `docs/` (design notes, research, backlog) is gitignored and exists only in
 the maintainer's checkout; nothing tracked may point into it.
 
-- Codec: `pydlms/axdr.py`, `obis.py`, `cosem/` (`data`, `types`, `enums`,
+- Codec: `pycosem/axdr.py`, `obis.py`, `cosem/` (`data`, `types`, `enums`,
   `time`, `scaler`, `access`, `interface_classes`, `model`, `profile`,
   `compact_data`, `delta`), `catalog.py` + `data/obis_names.csv`
 - Framing: `hdlc/` (`crc`, `address`, `framing`, `frmr`, `connection`),
@@ -45,7 +46,7 @@ the maintainer's checkout; nothing tracked may point into it.
   counters), `push.py`, `profiles/` (national and companion-standard profiles,
   `presets`)
 - Tooling: `debug.py` (logging, recorder), `redact.py`, `explain.py`
-  (`pydlms decode`), `cli.py`, `simulator.py` (in-process meter for tests and
+  (`pycosem decode`), `cli.py`, `simulator.py` (in-process meter for tests and
   examples), `recording.py` + `replay.py` (`simulate --replay` of a `--record`
   file), `apduxml.py` (APDU <-> XML, `decode --xml` / `encode`),
   `gurux_xml.py` (the Gurux translator dialect, `--dialect gurux`)
@@ -89,18 +90,18 @@ Meter data is untrusted:
   passwords, HLS challenges or decrypted authentication material.
 - Never weaken replay/invocation-counter checks or authentication defaults to
   make a test pass.
-- Errors come from `pydlms/exceptions.py` (`DlmsError` and subclasses; decode
+- Errors come from `pycosem/exceptions.py` (`DlmsError` and subclasses; decode
   errors also subclass `ValueError`). Use those, not ad-hoc types.
 
 ## Public API
 
-`pydlms/__init__.py` exports the supported entry points (`DlmsClient`,
+`pycosem/__init__.py` exports the supported entry points (`DlmsClient`,
 `SecurityContext`, `Mechanism`, `PushDecoder`, `explain`, `enable_debug`, data
 types, exceptions). Update `__all__` deliberately when adding public API.
 
 ```python
-from pydlms.obis import ObisCode
-from pydlms.cosem.data import DlmsData, encode_data, decode_data
+from pycosem.obis import ObisCode
+from pycosem.cosem.data import DlmsData, encode_data, decode_data
 
 ObisCode.parse("1.0.1.8.0.255").to_bytes()      # b"\x01\x00\x01\x08\x00\xff"
 raw = encode_data(DlmsData.uint32(1234))        # 06000004d2
@@ -118,10 +119,10 @@ Run before every commit (CI runs the same; see `.github/workflows/ci.yml`):
 ```bash
 pytest -v                          # integration deselected by default
 pytest --collect-only -q
-ruff check pydlms/
-ruff format --check pydlms/
-vulture pydlms/ vulture_whitelist.py
-bandit -c pyproject.toml -r pydlms/
+ruff check pycosem/
+ruff format --check pycosem/
+vulture pycosem/ vulture_whitelist.py
+bandit -c pyproject.toml -r pycosem/
 ```
 
 `pre-commit` runs ruff, ruff format and vulture on commit, bandit and
@@ -185,7 +186,7 @@ Interop / sim targets (separate processes, no code entanglement):
 
 ## Releases
 
-Bump `__version__` in `pydlms/__init__.py`, commit, then push a tag
+Bump `__version__` in `pycosem/__init__.py`, commit, then push a tag
 `vX.Y.Z` from the host. `.github/workflows/release.yml` refuses a tag that
 does not match `__version__`, reruns CI, builds, and publishes to PyPI through
 trusted publishing after approval in the `pypi` environment.

@@ -28,16 +28,16 @@ import time
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataType
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.cosem.model import ImageTransferStatus
-from pydlms.image import missing_blocks, transfer_image
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataType
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.cosem.model import ImageTransferStatus
+from pycosem.image import missing_blocks, transfer_image
 from tests.docker_ready import wait_listening
 
 pytestmark = pytest.mark.integration
-IMAGE = "pydlms-gurux-sim"
+IMAGE = "pycosem-gurux-sim"
 TEMPLATE = "/templates/GMacWithAuthenticationEncyption.xml"
 OBIS = "0.0.44.0.0.255"
 

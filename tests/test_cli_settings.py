@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.xdlms import Conformance
-from pydlms.cli import build_client, build_parser, main
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.simulator import ClientProfile, example_meter, serve
+from pycosem.apdu.xdlms import Conformance
+from pycosem.cli import build_client, build_parser, main
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.simulator import ClientProfile, example_meter, serve
 
 KEY = "000102030405060708090A0B0C0D0E0F"
 
@@ -245,8 +245,8 @@ def test_dedicated_key():
 
 
 def test_client_title_alias():
-    settings = _settings("tcp://192.0.2.1", "--client-title", "50:59:44:4C:4D:53:30:31")
-    assert settings.client_system_title == b"PYDLMS01"
+    settings = _settings("tcp://192.0.2.1", "--client-title", "50:59:43:4F:53:45:4D:31")
+    assert settings.client_system_title == b"PYCOSEM1"
 
 
 def test_client_title_reaches_the_security_context():

@@ -1,6 +1,6 @@
 """Server-side rules of the Green Book that the simulator must keep.
 
-Raw APDUs and frames, because pydlms's own client never sends these. Found
+Raw APDUs and frames, because pycosem's own client never sends these. Found
 with the Gurux conformance tests (``tests/integration/test_gurux_ctt.py``).
 """
 
@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.cosem.data import DlmsData
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.framing import (
+from pycosem.cosem.data import DlmsData
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.framing import (
     FrameReader,
     FrameType,
     HdlcFrame,
@@ -18,10 +18,10 @@ from pydlms.hdlc.framing import (
     control_rr,
     encode_frame,
 )
-from pydlms.security.ciphering import wrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import KeyInfo, wrap_general_ciphering
-from pydlms.simulator import HdlcServer, _Session, example_meter
+from pycosem.security.ciphering import wrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import KeyInfo, wrap_general_ciphering
+from pycosem.simulator import HdlcServer, _Session, example_meter
 
 PF = 0x10
 CONTEXT_LN = "A109060760857405080101"

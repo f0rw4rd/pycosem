@@ -2,9 +2,9 @@
 #
 # 0747b15 (2022-12-29) is 21.3.2 plus VisibleStringData; every later commit is
 # under the Business Source License 1.1 (THIRD_PARTY.md). Nothing from this
-# image is copied into pydlms; it only runs as a separate process.
+# image is copied into pycosem; it only runs as a separate process.
 #
-# Build: docker build -t pydlms-interop-dlms-cosem tests/interop/dlms-cosem
+# Build: docker build -t pycosem-interop-dlms-cosem tests/interop/dlms-cosem
 FROM python:3.11.10-slim-bookworm
 ARG DLMS_COSEM_COMMIT=0747b152b91f40ff13c415dc35d208f63676f501
 # Dependency pins contemporary with the commit (setup.py lower bounds).

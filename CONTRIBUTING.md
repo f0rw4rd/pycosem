@@ -1,4 +1,4 @@
-# Contributing to pydlms
+# Contributing to pycosem
 
 Contributions are welcome! By contributing, you agree to the terms below.
 
@@ -39,7 +39,7 @@ you agree to the following terms:**
 
 ### 1. Grant of Copyright License
 
-You hereby grant to the pydlms Project and its maintainers a perpetual,
+You hereby grant to the pycosem Project and its maintainers a perpetual,
 worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license
 to reproduce, prepare derivative works of, publicly display, publicly perform,
 sublicense, relicense, and distribute your contributions and any derivative works
@@ -48,7 +48,7 @@ license, proprietary license, or dual-licensing arrangement.
 
 ### 2. Grant of Patent License
 
-You hereby grant to the pydlms Project and its maintainers a perpetual,
+You hereby grant to the pycosem Project and its maintainers a perpetual,
 worldwide, non-exclusive, no-charge, royalty-free, irrevocable patent license to
 make, have made, use, offer to sell, sell, import, and otherwise transfer the
 contribution, where such license applies only to those patent claims licensable
@@ -58,7 +58,7 @@ submitted.
 
 ### 3. Right to Relicense
 
-You explicitly acknowledge and agree that the pydlms Project maintainers may,
+You explicitly acknowledge and agree that the pycosem Project maintainers may,
 at their sole discretion, relicense the project (including your contributions)
 under different license terms in the future. This includes but is not limited to
 changing the project license, offering the project under dual-license or

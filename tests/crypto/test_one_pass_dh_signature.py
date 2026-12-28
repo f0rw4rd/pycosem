@@ -4,7 +4,7 @@ Known answer: IEC 62056-5-3:2023 annex I.2 (data in ``vectors.py``). The
 client signs its ephemeral public key as the bare point ``X || Y``; the
 signature does not verify over ``01 || X || Y`` (the key-agreement scheme id
 prepended, the form Gurux.DLMS.Net produces, GXSecure.cs
-GetEphemeralPublicKeyData @ 6f263019). pydlms signs ``X || Y`` and accepts
+GetEphemeralPublicKeyData @ 6f263019). pycosem signs ``X || Y`` and accepts
 both forms inbound so Gurux peers keep working; the Gurux server does not
 verify this signature on general-ciphering at all (by reading, GXSecure.cs
 @ 6f263019), and ``tests/integration/test_gurux_suite1.py`` shows it accepts
@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError
-from pydlms.security import ec
-from pydlms.security.ciphering import unwrap
-from pydlms.security.general import (
+from pycosem.exceptions import AuthenticationError
+from pycosem.security import ec
+from pycosem.security.ciphering import unwrap
+from pycosem.security.general import (
     ONE_PASS_DH,
     KeyInfo,
     verify_ephemeral_signature,

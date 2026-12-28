@@ -15,14 +15,14 @@ import datetime as dt
 import construct
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.client import DlmsClient
-from pydlms.cosem.compact_data import (
+from pycosem.apdu import xdlms
+from pycosem.client import DlmsClient
+from pycosem.cosem.compact_data import (
     CompactData,
     decode_compact_buffer,
     decode_template_description,
 )
-from pydlms.cosem.data import (
+from pycosem.cosem.data import (
     MAX_NESTING,
     CompactArray,
     DlmsData,
@@ -35,14 +35,14 @@ from pydlms.cosem.data import (
     encode_type_description,
     encode_untagged,
 )
-from pydlms.cosem.enums import DataType as T
-from pydlms.cosem.enums import Unit
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.cosem.scaler import RegisterValue
-from pydlms.cosem.time import CosemDateTime
-from pydlms.exceptions import DecodeError
-from pydlms.obis import ObisCode
-from pydlms.simulator import example_meter, serve
+from pycosem.cosem.enums import DataType as T
+from pycosem.cosem.enums import Unit
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.cosem.scaler import RegisterValue
+from pycosem.cosem.time import CosemDateTime
+from pycosem.exceptions import DecodeError
+from pycosem.obis import ObisCode
+from pycosem.simulator import example_meter, serve
 
 U8 = TypeDescription(T.UNSIGNED)
 U16 = TypeDescription(T.LONG_UNSIGNED)
@@ -405,7 +405,7 @@ def test_resolve_deltas_without_deltas_changes_nothing(meter):
 
 def test_resolve_deltas_top_level_delta_member_raises(meter):
     """One capture is a structure, not an array: a delta member has no base
-    under the provisional reading (pydlms.cosem.delta)."""
+    under the provisional reading (pycosem.cosem.delta)."""
     template = TypeDescription(T.STRUCTURE, members=(OCTETS, TypeDescription(T.DELTA_UNSIGNED)))
     meter.objects[KEY][5] = DlmsData.octet_string(encode_type_description(template))
     meter.objects[KEY][2] = DlmsData.octet_string(b"\x0c" + STAMP + b"\x05")

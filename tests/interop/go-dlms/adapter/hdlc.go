@@ -6,7 +6,7 @@ package main
 // -modulo128 sets Station.Modulo128: SNRME (ISO/IEC 13239 extended
 // numbering, two-octet control fields on I and S frames, windows up to
 // 127) is taken; without it SNRME is answered with DM, which is what
-// pydlms's modulo fallback is tested against. IEC 62056-46 itself uses
+// pycosem's modulo fallback is tested against. IEC 62056-46 itself uses
 // modulo 8 only.
 //
 // Server.ServeHDLC builds its Station without Modulo128, so the station is

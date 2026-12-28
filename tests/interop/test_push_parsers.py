@@ -3,20 +3,20 @@
 * esphome-libs/dlms_parser v2.2.0 (C++, Apache-2.0): a push parser that
   emits OBIS -> value captures, not a data tree. Its ``push`` / ``frame``
   answer (tests/interop/push-parsers/esphome/adapter.cpp) is compared with
-  pydlms's :class:`~pydlms.push.PushDecoder` records mapped to the same
-  shape (:func:`pydlms_captures`), plus the A-XDR payload both libraries
+  pycosem's :class:`~pycosem.push.PushDecoder` records mapped to the same
+  shape (:func:`pycosem_captures`), plus the A-XDR payload both libraries
   find after deciphering and the DataNotification header.
 * Wireshark 4.6 ``packet-cosem.c`` via tshark: speaks the plain protocol
   (``data``, ``apdu``), so ``tests.interop.compare`` runs it unchanged.
 
 Build:
-  docker build -t pydlms-interop-esphome tests/interop/push-parsers/esphome
-  docker build -t pydlms-tshark tests/integration/tshark
-  docker build -t pydlms-interop-wireshark tests/interop/push-parsers/wireshark
+  docker build -t pycosem-interop-esphome tests/interop/push-parsers/esphome
+  docker build -t pycosem-tshark tests/integration/tshark
+  docker build -t pycosem-interop-wireshark tests/interop/push-parsers/wireshark
 Run:
   pytest -m integration tests/interop/test_push_parsers.py
   python -m tests.interop.test_push_parsers [--json build/interop-esphome.json]
-  python -m tests.interop.compare pydlms-interop-wireshark --json build/interop-wireshark.json
+  python -m tests.interop.compare pycosem-interop-wireshark --json build/interop-wireshark.json
 """
 
 from __future__ import annotations
@@ -28,21 +28,21 @@ from collections import Counter
 
 import pytest
 
-from pydlms.apdu.tags import Tag
-from pydlms.cosem.data import DlmsData, encode_data
-from pydlms.cosem.enums import DataType
-from pydlms.exceptions import DlmsError
-from pydlms.push import PushDecoder
+from pycosem.apdu.tags import Tag
+from pycosem.cosem.data import DlmsData, encode_data
+from pycosem.cosem.enums import DataType
+from pycosem.exceptions import DlmsError
+from pycosem.push import PushDecoder
 from tests.interop import compare, corpus
 from tests.interop.model import TYPE_NAMES
 from tests.interop.oracle import Oracle, require_image
 
 pytestmark = pytest.mark.integration
 
-ESPHOME = "pydlms-interop-esphome"
-WIRESHARK = "pydlms-interop-wireshark"
+ESPHOME = "pycosem-interop-esphome"
+WIRESHARK = "pycosem-interop-wireshark"
 
-# --- pydlms's side of the esphome comparison ------------------------------------------------
+# --- pycosem's side of the esphome comparison ------------------------------------------------
 
 _FIXED = {
     DataType.BOOLEAN: 1,
@@ -84,11 +84,11 @@ SUITES = {"mbus_kaifa_ma309m": 1}
 def _security(ek: str, ak: str, suite: int = 0, policy: int | None = None):
     """The context a user configures for the meter: inbound APDUs are held to
     its policy and suite, so encryption-only meters (no AK) get ENCRYPTED, as
-    ``pydlms push`` does, and probes pass the policy they were built with."""
+    ``pycosem push`` does, and probes pass the policy they were built with."""
     if not ek:
         return None
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.suites import SecurityPolicy
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.suites import SecurityPolicy
 
     if policy is None:
         policy = SecurityPolicy.AUTHENTICATED_ENCRYPTED if ak else SecurityPolicy.ENCRYPTED
@@ -109,7 +109,7 @@ def _body_offset(note) -> int:
     return 5 + (2 if note.date_time_tagged else 1) + len(note.date_time)
 
 
-def pydlms_captures(
+def pycosem_captures(
     hex_: str,
     ek: str = "",
     ak: str = "",
@@ -118,8 +118,8 @@ def pydlms_captures(
     suite: int = 0,
     policy: int | None = None,
 ) -> dict:
-    """pydlms's PushDecoder result in the esphome adapter's shape."""
-    from pydlms.security.ciphering import is_ciphered_apdu, unwrap
+    """pycosem's PushDecoder result in the esphome adapter's shape."""
+    from pycosem.security.ciphering import is_ciphered_apdu, unwrap
 
     security = _security(ek, ak, suite, policy)
     decoder = PushDecoder(framing=framing, security=security, verify_checksums=crc)
@@ -163,9 +163,9 @@ def _same_value(theirs: dict, ours: dict) -> bool:
 
 
 def capture_diff(theirs: dict, ours: dict) -> str | None:
-    """None when dlms_parser's captures and pydlms's records say the same; else why not."""
+    """None when dlms_parser's captures and pycosem's records say the same; else why not."""
     if "axdr" in ours and theirs["axdr"] != ours["axdr"]:
-        return f"axdr: {theirs['axdr'][:40]}... vs pydlms {ours['axdr'][:40]}..."
+        return f"axdr: {theirs['axdr'][:40]}... vs pycosem {ours['axdr'][:40]}..."
     mine: dict[str, list[dict]] = {}
     for cap in ours["captures"]:
         mine.setdefault(cap["obis"], []).append(cap)
@@ -199,7 +199,7 @@ def capture_diff(theirs: dict, ours: dict) -> str | None:
     if unmatched:
         parts.append("only dlms_parser " + ",".join(unmatched))
     if missing:
-        parts.append("only pydlms " + ",".join(missing))
+        parts.append("only pycosem " + ",".join(missing))
     return " | ".join(parts) or None
 
 
@@ -208,18 +208,18 @@ AK = "d0d1d2d3d4d5d6d7d8d9dadbdcdddedf"
 
 
 def _pair(obis: str, value: DlmsData) -> DlmsData:
-    from pydlms.obis import ObisCode
+    from pycosem.obis import ObisCode
 
     return DlmsData.structure([DlmsData.octet_string(ObisCode.parse(obis).to_bytes()), value])
 
 
 def probes() -> list[tuple[str, str, str, str, int | None]]:
-    """(name, apdu hex, ek, ak, policy): pushes built by pydlms to probe one
+    """(name, apdu hex, ek, ak, policy): pushes built by pycosem to probe one
     feature each; policy is the SC protection the receiver is configured for."""
-    from pydlms.apdu.xdlms import DataNotification
-    from pydlms.security.ciphering import wrap_general_glo
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.suites import SecurityControl
+    from pycosem.apdu.xdlms import DataNotification
+    from pycosem.security.ciphering import wrap_general_glo
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.suites import SecurityControl
 
     def note(body: DlmsData) -> bytes:
         return DataNotification(1, body).to_bytes()
@@ -253,7 +253,7 @@ def probes() -> list[tuple[str, str, str, str, int | None]]:
 
 
 def esphome_lines() -> list[tuple[str, str, dict]]:
-    """(row name, oracle line, pydlms call kwargs) for every push input."""
+    """(row name, oracle line, pycosem call kwargs) for every push input."""
     from tests.meter_fixtures import all_names, load
 
     out = []
@@ -286,10 +286,10 @@ def esphome_lines() -> list[tuple[str, str, dict]]:
 def classify_esphome(oracle, name: str, line: str, kwargs: dict) -> dict:
     theirs = oracle.ask(line)
     try:
-        ours = {"ok": True, "result": pydlms_captures(**kwargs)}
+        ours = {"ok": True, "result": pycosem_captures(**kwargs)}
     except (DlmsError, ValueError) as exc:
         ours = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
-    row = {"name": name, "op": name.split(":", 1)[0], "pydlms": ours, "oracle": theirs}
+    row = {"name": name, "op": name.split(":", 1)[0], "pycosem": ours, "oracle": theirs}
     if theirs.get("unsupported"):
         row["outcome"] = "unsupported"
     elif ours["ok"] and theirs["ok"]:
@@ -300,7 +300,7 @@ def classify_esphome(oracle, name: str, line: str, kwargs: dict) -> dict:
     elif not ours["ok"] and not theirs["ok"]:
         row["outcome"] = "both-reject"
     else:
-        row["outcome"] = "only-pydlms-rejects" if not ours["ok"] else "only-oracle-rejects"
+        row["outcome"] = "only-pycosem-rejects" if not ours["ok"] else "only-oracle-rejects"
     return row
 
 
@@ -322,20 +322,20 @@ def run_esphome_corpus(oracle) -> Counter:
 
 COMPACT_HAN = (
     "Kaifa HAN list carries no OBIS (compact form): dlms_parser's default patterns find no "
-    "object and it rejects; pydlms decodes the body and labels it only through a profile"
+    "object and it rejects; pycosem decodes the body and labels it only through a profile"
 )
 ZMF_SWAP = (
     "capture has 06 09 where the OBIS header 09 06 belongs (not A-XDR): dlms_parser has a "
-    "Landis+Gyr workaround (TOW pattern); pydlms stops at the damage and flags it incomplete"
+    "Landis+Gyr workaround (TOW pattern); pycosem stops at the damage and flags it incomplete"
 )
 MA309M = (
     "second M-Bus segment of the capture is corrupt: dlms_parser still reports the value of "
-    "1.0.1.7.0.255 whose scaler_unit is garbage; pydlms keeps only fully decoded elements"
+    "1.0.1.7.0.255 whose scaler_unit is garbage; pycosem keeps only fully decoded elements"
 )
 SELFDESC6 = (
     "push_object_list entries with 6 members (restriction, columns): dlms_parser's SelfDesc "
     "accepts only 4 and falls back to reading the definitions as values (attribute index "
-    "as scaler); pydlms maps value i to definition i"
+    "as scaler); pycosem maps value i to definition i"
 )
 COUNT_LONG = (
     "array of 130: A-XDR count 81 82 (long form); dlms_parser reads one octet (0x81 = 129) "
@@ -344,7 +344,7 @@ COUNT_LONG = (
 BCD = "bcd is one octet (Blue Book Data CHOICE [13] Integer8); dlms_parser reads a length"
 AUTH_ONLY = (
     "security control 0x10 (authentication only, plaintext + tag): dlms_parser always runs "
-    "GCM decryption and fails the tag; pydlms verifies the tag over the plaintext"
+    "GCM decryption and fails the tag; pycosem verifies the tag over the plaintext"
 )
 
 KNOWN_ESPHOME: dict[str, tuple[str, str]] = {
@@ -379,7 +379,7 @@ WS_EVENT_TIME = (
 )
 WS_EXC_COUNTER = (
     "ExceptionResponse service-error invocation-counter-error [6] is IMPLICIT Unsigned32: "
-    "d8xx06 lacks the counter; pydlms's strict decode rejects (7c98299), the dissector "
+    "d8xx06 lacks the counter; pycosem's strict decode rejects (7c98299), the dissector "
     "never reads the counter"
 )
 WS_AP_TITLE = (
@@ -394,7 +394,7 @@ WS_INITIATE = (
 )
 WS_ATTR_INT8 = "attribute_id is Integer8 (Green Book Cosem-Object-Attribute-Id); dissector: uint8"
 WS_DN_BODY = (
-    "DataNotification body is not A-XDR (vendor quirk): pydlms's strict APDU decode "
+    "DataNotification body is not A-XDR (vendor quirk): pycosem's strict APDU decode "
     "rejects; the dissector never decodes a DataNotification body"
 )
 
@@ -421,7 +421,7 @@ KNOWN_WIRESHARK: dict[str, tuple[str, str]] = {
     "apdu:hand-00-GetRequestNormal": ("only-oracle-rejects", WS_SELECTOR),
     "apdu:hand-14-SetResponseLastDatablock": ("disagree", WS_LAST_DATABLOCK),
     "apdu:hand-29-EventNotificationRequest": ("disagree", WS_EVENT_TIME),
-    **{f"apdu:exception-{s}-6": ("only-pydlms-rejects", WS_EXC_COUNTER) for s in range(3)},
+    **{f"apdu:exception-{s}-6": ("only-pycosem-rejects", WS_EXC_COUNTER) for s in range(3)},
     **{f"apdu:aarq-mechanism-{m}": ("only-oracle-rejects", WS_AP_TITLE) for m in range(1, 8)},
     "apdu:aare-hls": ("only-oracle-rejects", WS_AP_TITLE),
     "apdu:aarq-qos": ("only-oracle-rejects", WS_INITIATE),
@@ -429,13 +429,13 @@ KNOWN_WIRESHARK: dict[str, tuple[str, str]] = {
     "apdu:initiate-qos": ("only-oracle-rejects", WS_INITIATE),
     "apdu:initiate-response-qos": ("only-oracle-rejects", WS_INITIATE),
     "apdu:get-class-attribute-edge": ("disagree", WS_ATTR_INT8),
-    "apdu:capture-hdlc_landis_gyr_zmf100-0": ("only-pydlms-rejects", WS_DN_BODY),
-    "apdu:capture-raw_egd_example-0": ("only-pydlms-rejects", WS_DN_BODY),
-    "apdu:capture-raw_sagemcom_xt211-0": ("only-pydlms-rejects", WS_DN_BODY),
+    "apdu:capture-hdlc_landis_gyr_zmf100-0": ("only-pycosem-rejects", WS_DN_BODY),
+    "apdu:capture-raw_egd_example-0": ("only-pycosem-rejects", WS_DN_BODY),
+    "apdu:capture-raw_sagemcom_xt211-0": ("only-pycosem-rejects", WS_DN_BODY),
     "apdu:set-response-last-list-truncated": (
-        "only-pydlms-rejects",
+        "only-pycosem-rejects",
         "Set-Response-Last-Datablock-With-List cut before its Unsigned32 block-number: "
-        "pydlms rejects the truncated APDU, the dissector stops after the results",
+        "pycosem rejects the truncated APDU, the dissector stops after the results",
     ),
 }
 
@@ -517,7 +517,7 @@ def main() -> int:
         oracle.close()
     for row in rows:
         if row["outcome"] not in ("agree", "both-reject", "unsupported"):
-            why = row.get("diff") or row["oracle"].get("error") or row["pydlms"].get("error")
+            why = row.get("diff") or row["oracle"].get("error") or row["pycosem"].get("error")
             print(row["name"], row["outcome"], why)
     print(json.dumps(Counter(f"{r['op']}:{r['outcome']}" for r in rows), indent=1))
     if extra is not None:

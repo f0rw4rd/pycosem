@@ -11,21 +11,21 @@ Sources and the clause list:
 * IS 11418 (Part 3):1986 (ISO 7809:1984), HDLC classes of procedures,
   Table 1 optional functions.
 
-The values below are typed from the printed text, not from pydlms.
+The values below are typed from the printed text, not from pycosem.
 """
 
 from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.tags import Tag
-from pydlms.apdu.xdlms import Conformance, invoke_id_byte
-from pydlms.cosem.data import DlmsData, TypeDescription, encode_type_description
-from pydlms.cosem.enums import ActionResult, DataAccessResult, DataType
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.framing import SEQ_MODULUS, FrameType
-from pydlms.obis import ObisCode
+from pycosem.apdu import xdlms
+from pycosem.apdu.tags import Tag
+from pycosem.apdu.xdlms import Conformance, invoke_id_byte
+from pycosem.cosem.data import DlmsData, TypeDescription, encode_type_description
+from pycosem.cosem.enums import ActionResult, DataAccessResult, DataType
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.framing import SEQ_MODULUS, FrameType
+from pycosem.obis import ObisCode
 
 # IEC 62056-53:2006 8.1 COSEMpdu: context tag numbers. [n] IMPLICIT with
 # n < 31 is the one-octet tag n (A-XDR keeps the context number as the

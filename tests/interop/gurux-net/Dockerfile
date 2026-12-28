@@ -1,13 +1,13 @@
 # Gurux.DLMS.Net (GPL-2.0-only) as an interop oracle speaking
 # tests/interop/PROTOCOL.md on stdin/stdout. The library is fetched at a
 # pinned commit and built here; it only runs as a separate process. No Gurux
-# code is copied into pydlms. Adapter: Program.cs (which Gurux API answers
+# code is copied into pycosem. Adapter: Program.cs (which Gurux API answers
 # each op is listed at its top).
 #
-# Build:  docker build -t pydlms-interop-gurux-net tests/interop/gurux-net
-# Run:    python -m tests.interop.compare pydlms-interop-gurux-net
-#         echo "data 0601020304" | docker run --rm -i pydlms-interop-gurux-net
-#         docker run --rm --network host pydlms-interop-gurux-net client HOST PORT none
+# Build:  docker build -t pycosem-interop-gurux-net tests/interop/gurux-net
+# Run:    python -m tests.interop.compare pycosem-interop-gurux-net
+#         echo "data 0601020304" | docker run --rm -i pycosem-interop-gurux-net
+#         docker run --rm --network host pycosem-interop-gurux-net client HOST PORT none
 #         (phase 4: the Gurux client reading a server, see Reverse.cs)
 
 ARG GURUX_REPO=https://github.com/Gurux/Gurux.DLMS.Net.git

@@ -11,16 +11,16 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.exceptions import AssociationError
-from pydlms.security.hls import Mechanism
-from pydlms.simulator import ClientProfile, example_meter, serve
+from pycosem.client import DlmsClient
+from pycosem.exceptions import AssociationError
+from pycosem.security.hls import Mechanism
+from pycosem.simulator import ClientProfile, example_meter, serve
 
 pytest.importorskip("cryptography")
 
-from pydlms.security import ec  # noqa: E402
-from pydlms.security.context import SecurityContext  # noqa: E402
-from pydlms.security.suites import SecuritySuite  # noqa: E402
+from pycosem.security import ec  # noqa: E402
+from pycosem.security.context import SecurityContext  # noqa: E402
+from pycosem.security.suites import SecuritySuite  # noqa: E402
 
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
@@ -179,8 +179,8 @@ def _impostor(original, mechanism):
     def reply(invoke_id, params, session):
         response = original(invoke_id, params, session)
         # Replace the server's f(CtoS) with zeros of the same length.
-        from pydlms.apdu import xdlms
-        from pydlms.cosem.data import DlmsData
+        from pycosem.apdu import xdlms
+        from pycosem.cosem.data import DlmsData
 
         decoded = xdlms.decode_apdu(response)
         if decoded.return_data is not None:
@@ -206,7 +206,7 @@ def test_manufacturer_function_is_pluggable(sim):
 def test_ecdsa_challenges_are_at_least_32_octets(sim):
     """IEC 62056-5-3:2023 Table 32 (as cited by cB-Sigma dlms checkStoC):
     8 to 64 octets, 32 to 64 for mechanism 7; go-dlms refuses less."""
-    from pydlms.apdu.acse import AARE, AARQ
+    from pycosem.apdu.acse import AARE, AARQ
 
     suite = P256
     client_key, server_key = ec.generate_private_key(suite), ec.generate_private_key(suite)
@@ -240,14 +240,14 @@ def test_ecdsa_challenges_are_at_least_32_octets(sim):
 
 
 def test_other_mechanisms_keep_16_octet_challenges(sim):
-    from pydlms.security.hls import default_challenge_length
+    from pycosem.security.hls import default_challenge_length
 
     assert default_challenge_length(Mechanism.HLS_GMAC) == 16
     assert default_challenge_length(Mechanism.HLS_ECDSA) == 32
 
 
 def test_too_short_ecdsa_challenge_is_refused():
-    from pydlms.association import Association, AssociationSettings
+    from pycosem.association import Association, AssociationSettings
     from tests.test_association import ScriptedLink
 
     settings = AssociationSettings(

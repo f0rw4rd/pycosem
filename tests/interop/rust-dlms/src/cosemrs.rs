@@ -90,7 +90,7 @@ fn bits(len: usize, bit: impl Fn(usize) -> bool) -> String {
     (0..len).map(|i| if bit(i) { '1' } else { '0' }).collect()
 }
 
-/// ISO 646 bytes as text, one char per octet (the same lossless mapping pydlms uses).
+/// ISO 646 bytes as text, one char per octet (the same lossless mapping pycosem uses).
 fn latin1(b: &[u8]) -> String {
     b.iter().map(|&c| c as char).collect()
 }
@@ -333,7 +333,7 @@ fn opt_hex(b: Option<&[u8]>) -> Value {
     b.map_or(Value::Null, |b| json!(hex(b)))
 }
 
-/// pydlms models an absent user-information as empty octets.
+/// pycosem models an absent user-information as empty octets.
 fn ui(b: Option<&[u8]>) -> Value {
     json!(hex(b.unwrap_or(&[])))
 }
@@ -633,7 +633,7 @@ pub fn apdu_json(apdu: &Apdu<'_>) -> R<Value> {
                             json!({"kind": "read-result", "data": null, "error": null, "block_last": last_block,
                                    "block_number": block_number, "raw_data": hex(raw_data)})
                         }
-                        // Read-Response choice [3] block-number: no pydlms field for it.
+                        // Read-Response choice [3] block-number: no pycosem field for it.
                         ReadResult::BlockNumber(n) => json!({"kind": "read-result-block-number", "block_number": n}),
                     })
                 })

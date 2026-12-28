@@ -1,4 +1,4 @@
-// jDLMS client against a pydlms simulator (phase 4 of interop-plan.md).
+// jDLMS client against a pycosem simulator (phase 4 of interop-plan.md).
 //
 //   client HOST PORT [none|lls|hls5] [SECRET-or-EK [AK]]
 //

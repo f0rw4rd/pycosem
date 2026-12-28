@@ -1,10 +1,10 @@
 # fixture-source: simulator
-# fixture-device: pydlms example_meter (pydlms simulate); NOT a real meter, no real-meter claim
-# fixture-recorded: 2026-10-16, pydlms simulate on 127.0.0.1, TCP wrapper
+# fixture-device: pycosem example_meter (pycosem simulate); NOT a real meter, no real-meter claim
+# fixture-recorded: 2026-10-16, pycosem simulate on 127.0.0.1, TCP wrapper
 # fixture-keys: none
 # fixture-script: register=1.0.1.8.0.255 profile=1.0.99.1.0.255
-# pydlms recording v1: TX/RX raw buffers, TX-APDU/RX-APDU plaintext APDUs
-# redacted by pydlms redact: identifiers, system titles and authentication values replaced by same-length placeholders
+# pycosem recording v1: TX/RX raw buffers, TX-APDU/RX-APDU plaintext APDUs
+# redacted by pycosem redact: identifiers, system titles and authentication values replaced by same-length placeholders
 RX-APDU 6129a109060760857405080101a203020100a305a103020100be10040e0800065f1f0400007e1f04000007
 TX 000100100001000dc001c1000f0000280000ff0200
 RX 0001000100100244

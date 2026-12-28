@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.cosem.enums import Unit
+from pycosem.cosem.enums import Unit
 
 # (code, member name, symbol): the table's unit column, ASCII-safe.
 NON_SI = [
@@ -95,8 +95,8 @@ def test_neighbours_unchanged_and_reserved_stay_unknown():
 
 
 def test_non_si_unit_decodes_from_scaler_unit():
-    from pydlms.cosem.data import decode_data
-    from pydlms.cosem.scaler import scaler_unit
+    from pycosem.cosem.data import decode_data
+    from pycosem.cosem.scaler import scaler_unit
 
     # structure { integer(-1), enum(140) }: a register in US gallons / 10.
     data, _ = decode_data(bytes.fromhex("02020fff168c"))

@@ -1,4 +1,4 @@
-# pydlms guide
+# pycosem guide
 
 The reference behind the [README](README.md): connection options, security,
 pushes, the CLI and debugging in detail. Runnable scripts are in
@@ -42,7 +42,7 @@ no DLMS meter is known to need it; it exists for ISO/IEC 13239 peers.
 `hdlc_modulus=128` (CLI `--hdlc-modulo 128`) sends SNRME and, if the meter
 answers DM or FRMR or nothing, SNRM with the window capped to 7
 (`hdlc_modulus_fallback=False`, CLI `--no-hdlc-modulo-fallback`, makes that
-an error). `pydlms decode` and recordings follow an SNRME/UA exchange by
+an error). `pycosem decode` and recordings follow an SNRME/UA exchange by
 themselves; `decode --hdlc-modulo 128` reads a capture that starts after it.
 
 ### Optical probe (IEC 62056-21)
@@ -99,7 +99,7 @@ print(compact.columns, compact.values)
 
 Delta-typed cells (data types 28..33) are kept as received. The provisional
 opt-in `read_profile(..., resolve_deltas=True)` (also on
-`read_compact_data`, or `pydlms.cosem.delta.resolve_deltas` on any `Data`)
+`read_compact_data`, or `pycosem.cosem.delta.resolve_deltas` on any `Data`)
 adds each delta to the previous absolute value in its column. The Green
 Book accumulation rule was not read and no other implementation resolves
 deltas, so the reading may change; `cells` keep the raw deltas.
@@ -121,7 +121,7 @@ with DlmsClient.tcp("192.0.2.10") as meter:
 ```
 
 Access rights come with the association view (`entry.rights`, an
-`AccessRights` from `pydlms.cosem.access`). `meter.can_read(obis, class_id,
+`AccessRights` from `pycosem.cosem.access`). `meter.can_read(obis, class_id,
 attribute)` answers from them: `True`, `False`, or `None` when the view does
 not say (many meters list only the attributes they support).
 `CosemObject.read_all()` leaves out attributes the view marks unreadable
@@ -143,7 +143,7 @@ proposed only on request, and `access()` raises `ProtocolError` unless the
 meter granted it:
 
 ```python
-from pydlms import AccessAction, AccessGet, AccessSet, DlmsData
+from pycosem import AccessAction, AccessGet, AccessSet, DlmsData
 
 with DlmsClient.tcp("192.0.2.10", propose_access=True) as meter:
     serial, energy, written, cut = meter.access(
@@ -172,7 +172,7 @@ authorised to update.
 
 ```python
 from pathlib import Path
-from pydlms import transfer_image
+from pycosem import transfer_image
 
 with DlmsClient.tcp("192.0.2.10", client_sap=1, mechanism=..., security=...) as meter:
     result = transfer_image(meter, Path("fw.bin").read_bytes(), b"FW-2.0",
@@ -191,10 +191,10 @@ drops the association on activation yields `activation_confirmed=False`.
 ### Invocation counters
 
 A ciphered association fails if the client's counter is not above the last
-one the meter saw. pydlms can find it for you:
+one the meter saw. pycosem can find it for you:
 
 ```python
-from pydlms.counters import CounterStore
+from pycosem.counters import CounterStore
 
 with DlmsClient.tcp("192.0.2.10", client_sap=1, mechanism=Mechanism.HLS_GMAC,
                     security=security,
@@ -217,9 +217,9 @@ peer_signing_key=..., peer_key_agreement_key=...)` with
 The peer's key and system title can come from its X.509 certificate instead:
 `SecurityContext(..., suite=1, peer_certificate=pem_or_der)` (EC key on the
 suite's curve, system title as 16 hex characters in the subject CN; see
-`pydlms.security.load_certificate`).
+`pycosem.security.load_certificate`).
 
-general-ciphering and general-signing have two readings in the field: pydlms
+general-ciphering and general-signing have two readings in the field: pycosem
 and Gurux authenticate `SC || AK` and sign the bare content, cB-Sigma dlms
 also authenticates the five header fields and signs the content with its
 length. No standard example settles either, so the defaults stay and the
@@ -250,7 +250,7 @@ Each answer must carry the layers the third party applied (signed and/or
 ciphered, verified, in order); the annex J.3 answer with no protection is
 refused unless `accept_unprotected_responses=True`. cB-Sigma meters need
 `general_aad=GeneralAad.WITH_HEADER, signing_form=SigningForm.LENGTH_PREFIXED_CONTENT`
-on the `ThirdParty`. `pydlms.security.thirdparty.nest` / `unnest` are the pure
+on the `ThirdParty`. `pycosem.security.thirdparty.nest` / `unnest` are the pure
 transforms.
 
 ### Key management and certificates
@@ -278,7 +278,7 @@ curve, ECDSA hash and self-signature checked), `import_certificate(cert)`,
 `export_certificate(CertificateSelector.by_entity_type(...)` or
 `.by_serial_issuer(...))` returning a `DlmsCertificate`, and
 `remove_certificate(selector)`. An exported certificate is **not** trusted
-and never installed as `peer_certificate`: pydlms does no chain validation,
+and never installed as `peer_certificate`: pycosem does no chain validation,
 so check it against your CA before giving it to a `SecurityContext`.
 
 ### Keys in an HSM
@@ -292,22 +292,22 @@ bytes; any object with `gcm_seal`, `gcm_open`, `ctr` and `gmac` (plus
 hold the keys instead:
 
 ```python
-from pydlms import SecurityContext
+from pycosem import SecurityContext
 
 ctx = SecurityContext(hsm.handle("meter-ek"), hsm.handle("meter-ak"),
-                      client_system_title=b"PYDLMS01", provider=hsm)
+                      client_system_title=b"PYCOSEM1", provider=hsm)
 ```
 
 The provider computes only primitives; IV, AAD and SC assembly, the
-12-octet tag, invocation counters, replay and policy checks stay in pydlms.
+12-octet tag, invocation counters, replay and policy checks stay in pycosem.
 Every output is checked (tag length, plaintext type and length, signature
 size) and a malformed one raises `CryptoProviderError`; `gcm_open` must
 raise `AuthenticationError` on a bad tag, never return a flag. DLMS puts
 the authentication key into the GCM AAD, so the provider receives the AAD as
 segments with an `AadKey(handle)` marker to resolve inside the HSM. Session
-keys pydlms makes itself (dedicated key, unwrapped or ephemeral-agreed
+keys pycosem makes itself (dedicated key, unwrapped or ephemeral-agreed
 content keys) reach the provider as raw bytes. No PKCS#11 adapter ships in
-core; `pydlms/security/provider.py` describes how to write one.
+core; `pycosem/security/provider.py` describes how to write one.
 
 ### Broadcast
 
@@ -352,9 +352,9 @@ compact payloads), EventNotification and SN InformationReport from HDLC,
 wrapper, M-Bus or raw bytes:
 
 ```python
-from pydlms import PushDecoder, SecurityContext
-from pydlms.profiles import get_profile
-from pydlms.security.suites import SecurityPolicy
+from pycosem import PushDecoder, SecurityContext
+from pycosem.profiles import get_profile
+from pycosem.security.suites import SecurityPolicy
 
 # Netz NÖ pushes are encrypted only (SC 0x20): say so, or they are refused.
 security = SecurityContext(bytes.fromhex("36C6..."), policy=SecurityPolicy.ENCRYPTED)
@@ -382,7 +382,7 @@ with DlmsClient.tcp("192.0.2.10", 4059) as meter:
 ```
 
 A malformed list (not an array of 4-field structures, or empty) raises
-`DecodeError`. `pydlms push --capture-objects FILE` takes the list from a file,
+`DecodeError`. `pycosem push --capture-objects FILE` takes the list from a file,
 `--from-meter URL` reads it from the meter (`--push-setup`, `--meter-client`,
 `--meter-password`). The file is text, one `class_id obis attribute [data_index]`
 per line with `#` comments, or a JSON array of `[class_id, "obis", attribute
@@ -403,11 +403,11 @@ another client wPort are queued with `WrapperLink(..., push_wports={0x66})`.
 ## Companion standards
 
 Companion standards fix the client SAP, mechanism and security of their
-associations; `pydlms.profiles.presets` carries them as data (DSMR 4.2.2 P3,
+associations; `pycosem.profiles.presets` carries them as data (DSMR 4.2.2 P3,
 IS 15959). Keys stay yours:
 
 ```python
-from pydlms.profiles.presets import get_preset
+from pycosem.profiles.presets import get_preset
 
 preset = get_preset("dsmr-p3-management")   # client 1, HLS-GMAC, suite 0, policy 3
 with DlmsClient.tcp("192.0.2.10", security=context, **preset.client_kwargs()) as meter:
@@ -416,29 +416,29 @@ with DlmsClient.tcp("192.0.2.10", security=context, **preset.client_kwargs()) as
 
 IS 15959 never names its HLS mechanism id; its presets default to HLS 2
 (AES-128, what field implementations use) and take another one from
-`client_kwargs(mechanism=...)`. `pydlms.profiles.india` adds the IS 15959
+`client_kwargs(mechanism=...)`. `pycosem.profiles.india` adds the IS 15959
 event codes and `decode_esw()` for the 128-bit event status word of
 IS 15959-2 event pushes.
 
 ## CLI reference
 
 ```bash
-pydlms list tcp+hdlc://192.0.2.10:4059 --auth lls --password 12345678  # access: r=1-3 w=2 x=1
-pydlms read tcp+hdlc://192.0.2.10 --hdlc-window 7 --obis 1.0.1.8.0.255   # up to 7 frames per ack
-pydlms read tcp+hdlc://192.0.2.10 --hdlc-modulo 128 --hdlc-window 32 --obis 1.0.1.8.0.255  # SNRME
-pydlms clock tcp+hdlc://192.0.2.10 --address-size 4 --physical-from-serial 12345678:landis+gyr
-pydlms clock optical:///dev/ttyUSB0 --optical-wake-up fast --optical-break  # battery meter
-pydlms read mbus:///dev/ttyUSB0?address=5 --obis 1.0.1.8.0.255 --register  # wired M-Bus, 2400 8E1
-pydlms list mbus+tcp://192.0.2.20:10001?secondary=12345678FFFFFFFF          # M-Bus gateway
-pydlms profile tcp://192.0.2.10 --obis 1.0.99.1.0.255 --typed --scalers  # dates and "1007 Wh"
-pydlms push - --framing raw --capture-objects objects.txt     # positional decode, no OBIS labels needed
-pydlms push /dev/ttyUSB0 --from-meter tcp://192.0.2.10:4059   # read the list from the meter, then listen
-pydlms read tcp://meter --client 1 --auth gmac --key ... --auth-key ... \
+pycosem list tcp+hdlc://192.0.2.10:4059 --auth lls --password 12345678  # access: r=1-3 w=2 x=1
+pycosem read tcp+hdlc://192.0.2.10 --hdlc-window 7 --obis 1.0.1.8.0.255   # up to 7 frames per ack
+pycosem read tcp+hdlc://192.0.2.10 --hdlc-modulo 128 --hdlc-window 32 --obis 1.0.1.8.0.255  # SNRME
+pycosem clock tcp+hdlc://192.0.2.10 --address-size 4 --physical-from-serial 12345678:landis+gyr
+pycosem clock optical:///dev/ttyUSB0 --optical-wake-up fast --optical-break  # battery meter
+pycosem read mbus:///dev/ttyUSB0?address=5 --obis 1.0.1.8.0.255 --register  # wired M-Bus, 2400 8E1
+pycosem list mbus+tcp://192.0.2.20:10001?secondary=12345678FFFFFFFF          # M-Bus gateway
+pycosem profile tcp://192.0.2.10 --obis 1.0.99.1.0.255 --typed --scalers  # dates and "1007 Wh"
+pycosem push - --framing raw --capture-objects objects.txt     # positional decode, no OBIS labels needed
+pycosem push /dev/ttyUSB0 --from-meter tcp://192.0.2.10:4059   # read the list from the meter, then listen
+pycosem read tcp://meter --client 1 --auth gmac --key ... --auth-key ... \
     --discover-ic --ic-store ic.json --obis 1.0.1.8.0.255
-pydlms image-transfer tcp://meter fw.bin --identifier 4657322E30 --activate --yes
-pydlms simulate --hdlc --hdlc-window 3   # HDLC meter offering a receive window of 3
-pydlms simulate --hdlc --hdlc-modulo 128 --hdlc-window 64   # also takes SNRME
-pydlms discover-ic tcp://meter --report   # invocation-counter evidence, no values
+pycosem image-transfer tcp://meter fw.bin --identifier 4657322E30 --activate --yes
+pycosem simulate --hdlc --hdlc-window 3   # HDLC meter offering a receive window of 3
+pycosem simulate --hdlc --hdlc-modulo 128 --hdlc-window 64   # also takes SNRME
+pycosem discover-ic tcp://meter --report   # invocation-counter evidence, no values
 ```
 
 `image-transfer` writes to the meter and refuses to run without `--yes`.
@@ -461,34 +461,34 @@ exits with a message, like `--hdlc-window` on `tcp://`.
 
 - `-v` logs one line per frame and APDU; `-vv` adds hexdumps of every buffer
   (`TRACE`). `--log-layers hdlc,security` narrows it down. From Python:
-  `pydlms.enable_debug("TRACE", layers=["hdlc"])`.
+  `pycosem.enable_debug("TRACE", layers=["hdlc"])`.
 - `--record session.hex` writes every TX/RX buffer plus the deciphered
-  APDUs; `pydlms decode --file session.hex` shows each layer annotated (frame
+  APDUs; `pycosem decode --file session.hex` shows each layer annotated (frame
   fields, checksum verdicts, segmentation, security header, deciphered APDU,
   data tree with OBIS names).
-- `pydlms simulate --replay session.hex` serves the recorded meter again, so a
+- `pycosem simulate --replay session.hex` serves the recorded meter again, so a
   field problem becomes a test without the meter (keys and client profiles via
   `--key`, `--auth-key`, `--client 1:5`).
-- `pydlms redact session.hex -o shareable.hex` replaces serial numbers, the
+- `pycosem redact session.hex -o shareable.hex` replaces serial numbers, the
   logical device name (after its FLAG id), system titles, the LLS password,
   HLS challenges and other identifying attributes with same-length
   placeholders, rebuilds HCS/FCS and wrapper lengths, and drops raw
   AARQ/AARE and ciphered frames unless `--test-keys`. The result still
   decodes and replays; the scrub log shows counts only. Do this before
   attaching a recording anywhere.
-- `pydlms discover-ic ENDPOINT --report` prints, as JSON for an issue, where
+- `pycosem discover-ic ENDPOINT --report` prints, as JSON for an issue, where
   the meter keeps its invocation counters (object list, vendor table or blind
   probing) through the public client, without counter values, serials or
   system titles.
-- `pydlms decode --file session.hex --xml > session.xml` writes the session as
-  XML; `pydlms encode session.xml` turns it (edited or not) back into APDUs,
+- `pycosem decode --file session.hex --xml > session.xml` writes the session as
+  XML; `pycosem encode session.xml` turns it (edited or not) back into APDUs,
   `--recording` into a file `--replay` accepts. Passwords, challenges and
   dedicated keys are redacted unless `--show-secrets`. `--dialect gurux`
   writes the Gurux translator ("simple XML") dialect instead, and `encode`
   reads either, including XML that Gurux tools wrote. Gurux's own output
   drops data for a few APDUs (error results in GET-with-list, the
   ExceptionResponse invocation counter, NULs and non-ASCII in strings);
-  pydlms writes the complete form there, and anything the dialect cannot hold
+  pycosem writes the complete form there, and anything the dialect cannot hold
   stays a `<Raw>` element so the bytes survive. Neither format is the DLMS UA
   XML schema.
 - Errors name the layer and the reason (`AssociationError` with the AARE

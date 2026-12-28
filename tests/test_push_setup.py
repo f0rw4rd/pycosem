@@ -8,18 +8,18 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.xdlms import DataNotification
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData as D
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import DecodeError, DlmsError
-from pydlms.obis import ObisCode
-from pydlms.push import (
+from pycosem.apdu.xdlms import DataNotification
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData as D
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import DecodeError, DlmsError
+from pycosem.obis import ObisCode
+from pycosem.push import (
     format_capture_objects,
     parse_capture_objects,
     parse_capture_objects_text,
 )
-from pydlms.simulator import EXAMPLE_PUSH_OBJECTS, example_meter, serve
+from pycosem.simulator import EXAMPLE_PUSH_OBJECTS, example_meter, serve
 
 PUSH_SETUP = "0.0.25.9.0.255"
 

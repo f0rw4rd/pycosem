@@ -1,4 +1,4 @@
-// Entry point of the pydlms-interop-jdlms image: oracle (default), server, client.
+// Entry point of the pycosem-interop-jdlms image: oracle (default), server, client.
 
 public final class Main {
 

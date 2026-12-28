@@ -16,7 +16,7 @@ repos:
         stages: [pre-commit]
       - id: vulture
         name: dead code detection (vulture)
-        entry: vulture pydlms/ vulture_whitelist.py
+        entry: vulture pycosem/ vulture_whitelist.py
         language: system
         pass_filenames: false
         always_run: true
@@ -24,7 +24,7 @@ repos:
       # --- pre-push: security + tests ---
       - id: bandit
         name: security lint (bandit)
-        entry: bandit -c pyproject.toml -r pydlms/
+        entry: bandit -c pyproject.toml -r pycosem/
         language: system
         pass_filenames: false
         always_run: true

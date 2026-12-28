@@ -1,4 +1,4 @@
-"""ITU-T V.44 packet-method decoder (``pydlms.security.v44``).
+"""ITU-T V.44 packet-method decoder (``pycosem.security.v44``).
 
 Known answers come from ITU-T V.44 (11/2000) Appendix II:
 II.1 gives the input, the octets (Table II.1) and the decoder string
@@ -14,9 +14,9 @@ import random
 
 import pytest
 
-from pydlms.exceptions import DecodeError
-from pydlms.security.ciphering import MAX_DECOMPRESSED_DEFAULT
-from pydlms.security.v44 import V44Decoder, _Packet, extension_bits, v44_decompressor
+from pycosem.exceptions import DecodeError
+from pycosem.security.ciphering import MAX_DECOMPRESSED_DEFAULT
+from pycosem.security.v44 import V44Decoder, _Packet, extension_bits, v44_decompressor
 from tests.v44_encoder import compress
 
 # --- vectors -------------------------------------------------------------------------

@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.sn import InformationReportRequest
-from pydlms.apdu.xdlms import AttributeDescriptor, EventNotificationRequest
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.time import CosemDateTime
-from pydlms.exceptions import DecodeError
-from pydlms.obis import ObisCode
-from pydlms.push import PushDecoder, decode_notification
+from pycosem.apdu.sn import InformationReportRequest
+from pycosem.apdu.xdlms import AttributeDescriptor, EventNotificationRequest
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.time import CosemDateTime
+from pycosem.exceptions import DecodeError
+from pycosem.obis import ObisCode
+from pycosem.push import PushDecoder, decode_notification
 
 STAMP = bytes.fromhex("07E8050103 0C0000 00 FF88 00".replace(" ", ""))  # 2024-05-01 12:00
 
@@ -75,8 +75,8 @@ def test_information_report_push():
 
 def test_ciphered_event_notification_push():
     pytest.importorskip("cryptography")
-    from pydlms.security.ciphering import wrap
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.ciphering import wrap
+    from pycosem.security.context import SecurityContext
 
     ek = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
     ak = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")

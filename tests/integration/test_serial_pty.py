@@ -13,8 +13,8 @@ import time
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.simulator import HdlcServer, example_meter
+from pycosem.client import DlmsClient
+from pycosem.simulator import HdlcServer, example_meter
 
 pytestmark = pytest.mark.integration
 serial = pytest.importorskip("serial")
@@ -89,7 +89,7 @@ def test_read_over_pty(pty_pair, optical):
 def _scripted_iec21_meter(path: str, stop: threading.Event, log: list):
     """Fast-woken mode C meter: B0, NUL strings (ACK), request, option
     select, data message, B1 (ACK). Every received unit goes into ``log``."""
-    from pydlms.transports.iec62056_21 import BREAK, SIGN_OFF, block_check_character
+    from pycosem.transports.iec62056_21 import BREAK, SIGN_OFF, block_check_character
 
     port = serial.Serial(path, 9600, timeout=0.05)
     buffer = bytearray()
@@ -138,7 +138,7 @@ def _scripted_iec21_meter(path: str, stop: threading.Event, log: list):
 
 def test_break_fast_wake_up_and_sign_off_bytes_over_pty(pty_pair):
     """B0, the fast wake-up NUL string and B1 as they leave a real tty."""
-    from pydlms.transports.serial import OpticalTransport
+    from pycosem.transports.serial import OpticalTransport
 
     meter_path, client_path = pty_pair
     stop = threading.Event()

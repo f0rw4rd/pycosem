@@ -1,4 +1,4 @@
-"""Invocation-counter discovery, retry and persistence (pydlms.counters)."""
+"""Invocation-counter discovery, retry and persistence (pycosem.counters)."""
 
 from __future__ import annotations
 
@@ -6,16 +6,16 @@ import json
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.counters import CounterLocation, CounterStore, key_fingerprint, register_location
-from pydlms.exceptions import InvocationCounterError
-from pydlms.obis import ObisCode
-from pydlms.security.hls import Mechanism
-from pydlms.simulator import ClientProfile, example_meter, serve
+from pycosem.client import DlmsClient
+from pycosem.counters import CounterLocation, CounterStore, key_fingerprint, register_location
+from pycosem.exceptions import InvocationCounterError
+from pycosem.obis import ObisCode
+from pycosem.security.hls import Mechanism
+from pycosem.simulator import ClientProfile, example_meter, serve
 
 pytest.importorskip("cryptography")
 
-from pydlms.security.context import SecurityContext  # noqa: E402
+from pycosem.security.context import SecurityContext  # noqa: E402
 
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
@@ -82,7 +82,7 @@ def test_discovery_finds_a_vendor_location(meter):
         assert ctx.invocation_counter > 7001
         assert client.manufacturer is None  # derived from the logical device name "PYD..."
     finally:
-        from pydlms.counters import VENDOR_LOCATIONS
+        from pycosem.counters import VENDOR_LOCATIONS
 
         VENDOR_LOCATIONS.pop("PYD", None)
 
@@ -124,7 +124,7 @@ def test_store_never_lowers(tmp_path):
 
 
 def test_store_unreadable_file(tmp_path):
-    from pydlms.exceptions import DlmsError
+    from pycosem.exceptions import DlmsError
 
     path = tmp_path / "ic.json"
     path.write_text("{not json")
@@ -137,8 +137,13 @@ def test_key_fingerprint_is_not_the_key():
     assert len(key_fingerprint(EK)) == 16 and EK.hex()[:16] != key_fingerprint(EK)
 
 
+def test_key_fingerprint_never_changes():
+    # Another value would lose the counters in existing stores.
+    assert key_fingerprint(bytes(range(16))) == "c63e1091892bd1fc"
+
+
 def test_counter_obis_range():
-    from pydlms.counters import BLIND_CANDIDATES, is_counter_obis
+    from pycosem.counters import BLIND_CANDIDATES, is_counter_obis
 
     assert is_counter_obis(ObisCode.parse("0.0.43.1.0.255"))
     assert is_counter_obis(ObisCode.parse("0.1.43.1.1.255"))  # Italian offline management
@@ -150,7 +155,7 @@ def test_counter_obis_range():
 
 
 def test_vendor_table_is_sourced_and_in_range():
-    from pydlms.counters import VENDOR_LOCATIONS, is_counter_obis
+    from pycosem.counters import VENDOR_LOCATIONS, is_counter_obis
 
     assert "KFM" not in VENDOR_LOCATIONS  # no public source yet
     for flag, locations in VENDOR_LOCATIONS.items():
@@ -164,7 +169,7 @@ def test_metcom_management_counter_is_confirmed_by_two():
     # MetCom MCS301: gurux.fi/node/13858 (management client HLS-GMAC reads
     # 0.0.43.1.0.255, read + 1); Gurux.DLMS.DeviceProfiles@137f6ad (CC0)
     # MetCom/MCS301 and MCS501 HDLC/Management.gxc FrameCounter.
-    from pydlms.counters import VENDOR_LOCATIONS
+    from pycosem.counters import VENDOR_LOCATIONS
 
     (location,) = VENDOR_LOCATIONS["MCS"]
     assert str(location.obis) == "0.0.43.1.0.255"
@@ -180,7 +185,7 @@ def test_discovery_finds_non_zero_b_group(meter):
 
 
 def test_physical_address_from_serial():
-    from pydlms.hdlc.address import physical_address_from_serial
+    from pycosem.hdlc.address import physical_address_from_serial
 
     assert physical_address_from_serial(12345678, "Landis+Gyr") == 6678
     assert physical_address_from_serial("LGZ 0012-3456", "landis+gyr") == 4456

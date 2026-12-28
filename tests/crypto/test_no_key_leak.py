@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import logging
 
-from pydlms.debug import TRACE, RedactingFilter
-from pydlms.security import hls
-from pydlms.security.ciphering import unwrap, wrap, wrap_general_glo
-from pydlms.security.context import SecurityContext
+from pycosem.debug import TRACE, RedactingFilter
+from pycosem.security import hls
+from pycosem.security.ciphering import unwrap, wrap, wrap_general_glo
+from pycosem.security.context import SecurityContext
 from tests.crypto.vectors import GB_PLAINTEXT
 
 EK = bytes.fromhex("A1A2A3A4A5A6A7A8A9AAABACADAEAFB0")
@@ -34,7 +34,7 @@ def test_repr_and_str_redact_keys():
 
 
 def test_no_key_bytes_in_logs_during_ciphered_exchange(caplog):
-    caplog.set_level(TRACE, logger="pydlms")
+    caplog.set_level(TRACE, logger="pycosem")
     client = SecurityContext(
         EK, AK, client_system_title=b"CLIENT01", server_system_title=b"SERVER01"
     )
@@ -54,7 +54,7 @@ def test_no_key_bytes_in_logs_during_ciphered_exchange(caplog):
 def test_redacting_filter_masks_registered_secrets():
     SecurityContext(EK, AK)  # registers the keys
     record = logging.LogRecord(
-        "pydlms.x", logging.INFO, __file__, 1, "key is %s", (EK.hex(),), None
+        "pycosem.x", logging.INFO, __file__, 1, "key is %s", (EK.hex(),), None
     )
     RedactingFilter().filter(record)
     assert record.getMessage() == "key is ***"
@@ -63,7 +63,7 @@ def test_redacting_filter_masks_registered_secrets():
 def test_trace_shows_every_encrypt_and_decrypt_in_full(caplog):
     """At TRACE each ciphering operation logs the full plaintext and ciphered
     APDU with SC, IC, title and tag verdict - and still no key."""
-    caplog.set_level(TRACE, logger="pydlms")
+    caplog.set_level(TRACE, logger="pycosem")
     client = SecurityContext(EK, AK, client_system_title=b"CLIENT01")
     server = SecurityContext(EK, AK, server_system_title=b"CLIENT01")
     long_plaintext = GB_PLAINTEXT + bytes(range(200))  # longer than any old truncation
@@ -86,9 +86,9 @@ def test_failed_tag_is_logged_before_raising(caplog):
 
     import pytest
 
-    from pydlms.exceptions import AuthenticationError
+    from pycosem.exceptions import AuthenticationError
 
-    caplog.set_level(logging.DEBUG, logger="pydlms")
+    caplog.set_level(logging.DEBUG, logger="pycosem")
     apdu = bytearray(wrap(SecurityContext(EK, AK, client_system_title=b"CLIENT01"), GB_PLAINTEXT))
     apdu[-1] ^= 1
     with pytest.raises(AuthenticationError):
@@ -105,9 +105,9 @@ def test_dedicated_key_split_across_hexdump_lines_is_masked(caplog):
     """The InitiateRequest plaintext puts the dedicated key at offset 3, so
     the TRACE hexdump (16 octets per line) always splits it; masking the
     rendered lines afterwards could not catch either half."""
-    from pydlms.apdu.xdlms import Conformance, InitiateRequest
+    from pycosem.apdu.xdlms import Conformance, InitiateRequest
 
-    caplog.set_level(TRACE, logger="pydlms")
+    caplog.set_level(TRACE, logger="pycosem")
     dedicated = bytes(range(0xD0, 0xE0))
     ctx = SecurityContext(EK, AK, client_system_title=b"CLIENT01")
     ctx.set_dedicated_key(dedicated)
@@ -122,7 +122,7 @@ def test_dedicated_key_split_across_hexdump_lines_is_masked(caplog):
 
 
 def test_hexdump_and_hexstr_mask_registered_secrets():
-    from pydlms.debug import hexdump, hexstr, register_secret
+    from pycosem.debug import hexdump, hexstr, register_secret
 
     secret = bytes(range(0x60, 0x70))
     register_secret(secret)
@@ -135,9 +135,9 @@ def test_hexdump_and_hexstr_mask_registered_secrets():
 
 def test_association_secret_is_registered():
     """The LLS password / HLS secret is masked like a key."""
-    from pydlms.association import Association, AssociationSettings
-    from pydlms.debug import hexstr
-    from pydlms.security.hls import Mechanism
+    from pycosem.association import Association, AssociationSettings
+    from pycosem.debug import hexstr
+    from pycosem.security.hls import Mechanism
     from tests.test_association import ScriptedLink
 
     secret = b"lls-pass-0815"
@@ -148,10 +148,10 @@ def test_association_secret_is_registered():
 def test_hls_pass_3_4_values_are_not_traced(caplog, monkeypatch):
     """f(StoC) and f(CtoS) travel encrypted in a ciphered association; the
     TRACE of the plaintext APDUs must not undo that."""
-    import pydlms.association as association
-    from pydlms.client import DlmsClient
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile, example_meter, serve
+    import pycosem.association as association
+    from pycosem.client import DlmsClient
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile, example_meter, serve
 
     seen: list[bytes] = []
     original = association.hash_response
@@ -167,7 +167,7 @@ def test_hls_pass_3_4_values_are_not_traced(caplog, monkeypatch):
     meter.clients[16] = ClientProfile(Mechanism.HLS_SHA1, secret, True)
     server = serve(meter)
     try:
-        caplog.set_level(TRACE, logger="pydlms")
+        caplog.set_level(TRACE, logger="pycosem")
         host, port = server.server_address
         security = SecurityContext(EK, AK, client_system_title=b"CLIENT01")
         with DlmsClient.tcp(

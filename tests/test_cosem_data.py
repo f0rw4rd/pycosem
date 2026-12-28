@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.cosem.data import MAX_NESTING, CosemData, DlmsData, decode_data, encode_data
-from pydlms.cosem.enums import DataType
-from pydlms.exceptions import DecodeError
+from pycosem.cosem.data import MAX_NESTING, CosemData, DlmsData, decode_data, encode_data
+from pycosem.cosem.enums import DataType
+from pycosem.exceptions import DecodeError
 
 
 @pytest.mark.parametrize(
@@ -142,7 +142,7 @@ def test_invalid_utf8_is_a_decode_error(raw):
 
 
 def test_invalid_utf8_inside_an_apdu_is_a_decode_error():
-    from pydlms.apdu.xdlms import decode_apdu
+    from pycosem.apdu.xdlms import decode_apdu
 
     with pytest.raises(DecodeError):
         decode_apdu(bytes.fromhex("c401c1000c01ff"))

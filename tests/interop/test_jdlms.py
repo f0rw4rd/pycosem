@@ -1,6 +1,6 @@
-"""OpenMUC jDLMS 1.8.0 against pydlms: codec oracle, server sweep, reverse client.
+"""OpenMUC jDLMS 1.8.0 against pycosem: codec oracle, server sweep, reverse client.
 
-Needs the ``pydlms-interop-jdlms`` image (``docker build -t pydlms-interop-jdlms
+Needs the ``pycosem-interop-jdlms`` image (``docker build -t pycosem-interop-jdlms
 tests/interop/jdlms``).
 """
 
@@ -16,12 +16,12 @@ import time
 
 import pytest
 
-from pydlms.apdu.xdlms import entry_descriptor, range_descriptor
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData, decode_data
-from pydlms.cosem.enums import DataType
-from pydlms.exceptions import AssociationError
-from pydlms.security.hls import Mechanism
+from pycosem.apdu.xdlms import entry_descriptor, range_descriptor
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData, decode_data
+from pycosem.cosem.enums import DataType
+from pycosem.exceptions import AssociationError
+from pycosem.security.hls import Mechanism
 from tests.interop import compare
 from tests.interop.model import answer, data_json
 from tests.interop.oracle import Oracle, require_image
@@ -29,9 +29,9 @@ from tests.interop.server import running, sweep
 
 pytestmark = pytest.mark.integration
 
-#: ``PYDLMS_JDLMS_IMAGE`` points the tests at another build (e.g. a private
+#: ``PYCOSEM_JDLMS_IMAGE`` points the tests at another build (e.g. a private
 #: tag with a newer adapter) without retagging the shared image.
-IMAGE = os.environ.get("PYDLMS_JDLMS_IMAGE", "pydlms-interop-jdlms")
+IMAGE = os.environ.get("PYCOSEM_JDLMS_IMAGE", "pycosem-interop-jdlms")
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
 LLS_PASSWORD = b"JDLMSLLS"  # tests/interop/jdlms/src/Server.java
@@ -39,7 +39,7 @@ LLS_PASSWORD = b"JDLMSLLS"  # tests/interop/jdlms/src/Server.java
 _UINT64 = "jDLMS: long64-unsigned is a Java long capped at 2^63-1 (jDLMS defect)"
 _DATE_TAG = "jDLMS: DataConverter encodes date-time/date/time as octet-string (jDLMS defect)"
 _EXC_IC = "jDLMS: no invocation-counter-error Unsigned32 in ExceptionResponse (jDLMS defect)"
-_TAGGED_DT = "date-time sent as 09 0C..: pydlms accepts the real-meter form, jDLMS is strict"
+_TAGGED_DT = "date-time sent as 09 0C..: pycosem accepts the real-meter form, jDLMS is strict"
 
 #: Every corpus outcome other than agree / both-reject / unsupported, with its verdict.
 KNOWN = {
@@ -58,7 +58,7 @@ KNOWN = {
     "push:hdlc_kaifa_ma304h3e-0": _TAGGED_DT,
     "apdu:hand-30-ExceptionResponse": _EXC_IC,
     "apdu:exception-ic": _EXC_IC,
-    # error 6 without its counter: pydlms requires the Unsigned32 (7c98299), jDLMS reads none
+    # error 6 without its counter: pycosem requires the Unsigned32 (7c98299), jDLMS reads none
     **{f"apdu:exception-{s}-6": _EXC_IC for s in range(3)},
     "push:mbus_netz_noe_p1-0": "jDLMS: GcmModule always expects a GCM tag; SC 0x20 has none",
 }
@@ -126,7 +126,7 @@ def test_corpus_disagreements_are_exactly_the_known_ones(oracle):
 
 
 # jDLMS behaviour outside the corpus, pinned so an image change is noticed. Each
-# entry: (line, jDLMS answer, pydlms answer). Verdicts in the findings doc.
+# entry: (line, jDLMS answer, pycosem answer). Verdicts in the findings doc.
 PROBES = {
     # Integer64 sign extension shifts an int by 56 (mod 32): wrong for most negatives.
     "long64-neg-high": ("data 14ff00000000000000", 0, -72057594037927936),
@@ -137,7 +137,7 @@ PROBES = {
 
 
 def test_jdlms_probe_dont_care(oracle):
-    """Green Book Data CHOICE dont-care [255] IMPLICIT NULL; pydlms decodes it since 06ea3d7."""
+    """Green Book Data CHOICE dont-care [255] IMPLICIT NULL; pycosem decodes it since 06ea3d7."""
     got = oracle.ask("data ff")
     assert got["ok"] and got["result"] == {"t": "dont-care", "v": None}
     value, consumed = decode_data(b"\xff")
@@ -153,7 +153,7 @@ def test_jdlms_probes(oracle, name):
     assert (mine["result"]["v"] if mine["ok"] else "reject") == ours
 
 
-# --- phase 3: pydlms client against the jDLMS DlmsServer --------------------------------
+# --- phase 3: pycosem client against the jDLMS DlmsServer --------------------------------
 
 _DENIED = "READ_WRITE_DENIED"
 SWEEP_ERRORS = {
@@ -168,13 +168,13 @@ SWEEP_ERRORS = {
 
 def _hls5(invocation_counter: int = 1) -> dict:
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     return {
         "client_sap": 1,
         "mechanism": Mechanism.HLS_GMAC,
         "security": SecurityContext(
-            EK, AK, client_system_title=b"PYDLMS01", invocation_counter=invocation_counter
+            EK, AK, client_system_title=b"PYCOSEM1", invocation_counter=invocation_counter
         ),
     }
 
@@ -212,7 +212,7 @@ def test_server_sweep(jdlms_server, mode):
 
 def test_server_lls_aare_names_the_ciphered_context(jdlms_server):
     """jDLMS defect (findings doc, defect 11): an accepted LLS AARE names LN-ciphered
-    although LN was proposed; pydlms refuses such an AARE since 8c00c42."""
+    although LN was proposed; pycosem refuses such an AARE since 8c00c42."""
     host, port = jdlms_server
     client = DlmsClient.tcp(host, port, timeout=10, **CLIENTS["lls"]())
     with pytest.raises(AssociationError, match="LN_CIPHERED, but LN was proposed"):
@@ -255,7 +255,7 @@ def test_server_accepts_replayed_invocation_counter(jdlms_server):
             assert meter.get("0.0.96.1.0.255").value == b"JDLMS-0001"
 
 
-# --- phase 4: the jDLMS client against `pydlms simulate` --------------------------------
+# --- phase 4: the jDLMS client against `pycosem simulate` --------------------------------
 
 
 def _free_port() -> int:
@@ -266,10 +266,10 @@ def _free_port() -> int:
 
 @contextlib.contextmanager
 def _simulate(*options: str):
-    """``pydlms simulate`` on a free loopback port (the jDLMS container uses host network)."""
+    """``pycosem simulate`` on a free loopback port (the jDLMS container uses host network)."""
     port = _free_port()
     proc = subprocess.Popen(  # noqa: S603 - fixed argv, test-only
-        [sys.executable, "-m", "pydlms.cli", "simulate", "--host", "127.0.0.1"]
+        [sys.executable, "-m", "pycosem.cli", "simulate", "--host", "127.0.0.1"]
         + ["--port", str(port), *options],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -282,7 +282,7 @@ def _simulate(*options: str):
                 break
             except OSError:
                 if time.monotonic() > deadline or proc.poll() is not None:
-                    pytest.fail("pydlms simulate did not start")
+                    pytest.fail("pycosem simulate did not start")
                 time.sleep(0.2)
         yield port
     finally:
@@ -325,7 +325,7 @@ def _jdlms_client(port: int, mode: list[str]) -> dict:
 
 
 @pytest.mark.parametrize("mode", sorted(REVERSE_MODES))
-def test_jdlms_client_reads_pydlms_simulator(simulators, mode):
+def test_jdlms_client_reads_pycosem_simulator(simulators, mode):
     port = simulators[mode]
     report = _jdlms_client(port, REVERSE_MODES[mode])
     assert report["associated"] and "error" not in report, report
@@ -335,7 +335,7 @@ def test_jdlms_client_reads_pydlms_simulator(simulators, mode):
     assert [r["v"][1]["v"] for r in rows] == [1000, 1007]
     stamps = [r["v"][0]["v"] for r in reads["1.0.99.1.0.255/7/2?range"]["value"]["v"]]
     assert stamps == RANGE_STAMPS
-    # Every plain attribute jDLMS read equals what pydlms reads from the same simulator.
+    # Every plain attribute jDLMS read equals what pycosem reads from the same simulator.
     with DlmsClient.tcp("127.0.0.1", port, timeout=10) as meter:
         view = meter.get_association_view()
         assert report["objects"] == [f"{e.class_id}/{e.logical_name}" for e in view]

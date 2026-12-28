@@ -8,11 +8,11 @@ import contextlib
 
 import pytest
 
-from pydlms import DlmsClient
-from pydlms.apdu.xdlms import Conformance
-from pydlms.debug import FrameRecorder
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.simulator import ClientProfile, example_meter, serve
+from pycosem import DlmsClient
+from pycosem.apdu.xdlms import Conformance
+from pycosem.debug import FrameRecorder
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.simulator import ClientProfile, example_meter, serve
 
 # What the default constructors put on the wire before X5, recorded from
 # DlmsClient.tcp(...) against the simulator at 641eca9: the wrapper AARQ
@@ -93,7 +93,7 @@ def test_tcp_hdlc_address_size(size, physical, expected):
 )
 def test_address_size_invalid(size, physical, logical, match, monkeypatch):
     # No transport may be created, let alone opened.
-    import pydlms.transports.tcp as tcp
+    import pycosem.transports.tcp as tcp
 
     def no_io(*a, **k):
         raise AssertionError("transport created")
@@ -223,7 +223,7 @@ def test_association_settings_pass_through_every_constructor():
         "require_verified_release": True,
         "invocation_counter_retry": True,
         "expected_server_system_title": b"ABCDEFGH",
-        "client_system_title": b"PYDLMS01",
+        "client_system_title": b"PYCOSEM1",
         "protection": "general-glo",
         "use_dedicated_key": True,
     }

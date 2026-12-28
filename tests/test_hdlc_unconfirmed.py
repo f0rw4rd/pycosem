@@ -13,13 +13,13 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.association import Association, AssociationState
-from pydlms.exceptions import ProtocolError
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.connection import HdlcLink, HdlcParameters, HdlcState
-from pydlms.hdlc.crc import fcs_bytes
-from pydlms.hdlc.framing import (
+from pycosem.apdu import xdlms
+from pycosem.association import Association, AssociationState
+from pycosem.exceptions import ProtocolError
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.connection import HdlcLink, HdlcParameters, HdlcState
+from pycosem.hdlc.crc import fcs_bytes
+from pycosem.hdlc.framing import (
     LLC_RESPONSE,
     PF_BIT,
     FrameType,
@@ -27,9 +27,9 @@ from pydlms.hdlc.framing import (
     decode_frame,
     encode_frame,
 )
-from pydlms.link import ApduLink
-from pydlms.transports.base import LoopbackTransport
-from pydlms.wrapper import WPORT_BROADCAST, WrapperLink, decode_wrapper
+from pycosem.link import ApduLink
+from pycosem.transports.base import LoopbackTransport
+from pycosem.wrapper import WPORT_BROADCAST, WrapperLink, decode_wrapper
 from tests.test_association import AARE_OK, ScriptedLink
 from tests.test_hdlc import FakeMeter, make_link
 
@@ -346,7 +346,7 @@ def test_association_send_unconfirmed_over_hdlc_ui():
 
 def test_association_send_unconfirmed_protects_the_apdu():
     pytest.importorskip("cryptography")
-    from pydlms.security.ciphering import unwrap
+    from pycosem.security.ciphering import unwrap
     from tests.test_association_security import associate, meter
 
     srv = meter()

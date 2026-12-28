@@ -10,9 +10,9 @@ import hashlib
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError, DecodeError
-from pydlms.security import ec, hls
-from pydlms.security.suites import SecuritySuite
+from pycosem.exceptions import AuthenticationError, DecodeError
+from pycosem.security import ec, hls
+from pycosem.security.suites import SecuritySuite
 from tests.crypto.vectors import (
     GB_AK,
     GB_EK,

@@ -13,21 +13,21 @@ import os
 
 import pytest
 
-from pydlms.apdu.tags import Tag
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData, encode_data
-from pydlms.cosem.enums import DataType
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.cosem.model import ImageTransferStatus
-from pydlms.exceptions import (
+from pycosem.apdu.tags import Tag
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData, encode_data
+from pycosem.cosem.enums import DataType
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.cosem.model import ImageTransferStatus
+from pycosem.exceptions import (
     DecodeError,
     DlmsTimeoutError,
     ProtocolError,
     ServiceError,
 )
-from pydlms.image import ImageTransferResult, missing_blocks, transfer_image
-from pydlms.obis import ObisCode
-from pydlms.simulator import ImageTransferTarget, example_meter, serve
+from pycosem.image import ImageTransferResult, missing_blocks, transfer_image
+from pycosem.obis import ObisCode
+from pycosem.simulator import ImageTransferTarget, example_meter, serve
 
 OBIS = "0.0.44.0.0.255"
 IMAGE = bytes(range(256)) * 2 + b"tail"  # 516 octets: 9 blocks of 64, last of 4

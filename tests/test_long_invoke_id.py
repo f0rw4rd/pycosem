@@ -14,15 +14,15 @@ import itertools
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.xdlms import (
+from pycosem.apdu import xdlms
+from pycosem.apdu.xdlms import (
     DataNotification,
     LongInvokeIdAndPriority,
     ProcessingOption,
     long_invoke_id,
 )
-from pydlms.cosem.data import DlmsData
-from pydlms.exceptions import DecodeError
+from pycosem.cosem.data import DlmsData
+from pycosem.exceptions import DecodeError
 
 
 @pytest.mark.parametrize(

@@ -10,7 +10,7 @@ case "$1" in
   device)
     socat pty,link=/tmp/dev,raw,echo=0 pty,link=/tmp/bus,raw,echo=0 &
     while [ ! -e /tmp/dev ] || [ ! -e /tmp/bus ]; do sleep 0.1; done
-    # -p: 8N1, a PTY does not model parity (pydlms connects over TCP).
+    # -p: 8N1, a PTY does not model parity (pycosem connects over TCP).
     /opt/addiva-libmbus/bin/mbus-device -p -d -a "$2" /tmp/dev &
     echo "mbus-device ready on address $2"
     # One connection at a time (no fork): two readers on one PTY would split

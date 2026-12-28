@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import ChecksumError, FramingError
-from pydlms.explain import explain
-from pydlms.mbus import (
+from pycosem.exceptions import ChecksumError, FramingError
+from pycosem.explain import explain
+from pycosem.mbus import (
     MbusFrame,
     MbusLongHeader,
     MbusReader,
@@ -24,7 +24,7 @@ from pydlms.mbus import (
     encode_mbus_frame,
     segment_apdu,
 )
-from pydlms.push import PushDecoder
+from pycosem.push import PushDecoder
 
 # OMS Vol. 2 Annex N, N.2.2 "M-Bus Meter with no encryption" (RSP-UD, CI 72h).
 OMS_N22 = bytes.fromhex(

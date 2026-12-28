@@ -1,4 +1,4 @@
-"""pydlms's side of the oracle protocol: the reference JSON model (PROTOCOL.md)."""
+"""pycosem's side of the oracle protocol: the reference JSON model (PROTOCOL.md)."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import dataclasses
 import enum
 import struct
 
-from pydlms.cosem.data import CompactArray, DlmsData, TypeDescription, decode_data, encode_data
-from pydlms.cosem.enums import DataType
-from pydlms.exceptions import DlmsError
-from pydlms.obis import ObisCode
+from pycosem.cosem.data import CompactArray, DlmsData, TypeDescription, decode_data, encode_data
+from pycosem.cosem.enums import DataType
+from pycosem.exceptions import DlmsError
+from pycosem.obis import ObisCode
 
 TYPE_NAMES = {
     DataType.NULL: "null-data",
@@ -154,13 +154,13 @@ def _kind(name: str) -> str:
 
 
 def apdu_json(apdu: bytes) -> dict:
-    """Decode a plaintext APDU with pydlms into the protocol's JSON model."""
-    from pydlms.apduxml import _decode_plain
+    """Decode a plaintext APDU with pycosem into the protocol's JSON model."""
+    from pycosem.apduxml import _decode_plain
 
     return _object_json(_decode_plain(apdu))
 
 
-# --- the ops, as pydlms answers them ----------------------------------------------------
+# --- the ops, as pycosem answers them ----------------------------------------------------
 
 
 def op_data(hex_: str) -> dict:
@@ -185,8 +185,8 @@ def _key(value: str | None) -> str:
 
 
 def op_push(hex_: str, ek: str | None = None, ak: str | None = None) -> dict:
-    from pydlms.apdu.xdlms import DataNotification, decode_apdu
-    from pydlms.security.ciphering import is_ciphered_apdu
+    from pycosem.apdu.xdlms import DataNotification, decode_apdu
+    from pycosem.security.ciphering import is_ciphered_apdu
 
     apdu = bytes.fromhex(hex_)
     if is_ciphered_apdu(apdu):
@@ -202,12 +202,12 @@ def op_push(hex_: str, ek: str | None = None, ak: str | None = None) -> dict:
 
 
 def op_decrypt_bytes(ek: str, ak: str, title: str | None, apdu: bytes) -> bytes:
-    """Decipher like the analysis tools do (``pydlms decode``): the keys
+    """Decipher like the analysis tools do (``pycosem decode``): the keys
     decide, not a client policy, so ``strict=False``. The encryption key also
     serves as the dedicated key for ded- envelopes and as the broadcast key
     for content whose security control has bit 6 set."""
-    from pydlms.security.ciphering import unwrap
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.ciphering import unwrap
+    from pycosem.security.context import SecurityContext
 
     ek, ak = _key(ek), _key(ak)
     title = None if title in (None, "-") else title
@@ -229,8 +229,8 @@ def op_decrypt(ek: str, ak: str, title: str, hex_: str) -> dict:
 
 def op_compact_data(template_hex: str, buffer_hex: str = "-") -> dict:
     """``compact-data``: the captures in a Compact data (IC 62) buffer.
-    pydlms decodes exactly one capture (``-`` is an empty buffer)."""
-    from pydlms.cosem.compact_data import decode_compact_buffer
+    pycosem decodes exactly one capture (``-`` is an empty buffer)."""
+    from pycosem.cosem.compact_data import decode_compact_buffer
 
     template = b"" if template_hex == "-" else bytes.fromhex(template_hex)
     buffer = b"" if buffer_hex == "-" else bytes.fromhex(buffer_hex)
@@ -239,18 +239,18 @@ def op_compact_data(template_hex: str, buffer_hex: str = "-") -> dict:
 
 
 def answer(line: str) -> dict:
-    """pydlms's answer to one protocol line (used as the reference side)."""
+    """pycosem's answer to one protocol line (used as the reference side)."""
     import json
 
     op, _, rest = line.strip().partition(" ")
     args = rest.split()
     try:
         if op == "hello":
-            from pydlms import __version__
+            from pycosem import __version__
 
             return {
                 "ok": True,
-                "library": "pydlms",
+                "library": "pycosem",
                 "version": __version__,
                 "ops": ["data", "encode-data", "apdu", "push", "decrypt", "compact-data"],
             }

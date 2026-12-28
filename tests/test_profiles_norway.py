@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import datetime as dt
 
-from pydlms.cosem.data import DlmsData as D
-from pydlms.cosem.enums import Unit
-from pydlms.cosem.time import CosemDateTime
-from pydlms.profiles import get_profile
-from pydlms.push import extract_records
+from pycosem.cosem.data import DlmsData as D
+from pycosem.cosem.enums import Unit
+from pycosem.cosem.time import CosemDateTime
+from pycosem.profiles import get_profile
+from pycosem.push import extract_records
 
 PROFILE = get_profile("kaifa-han-no")
 HEAD = [D.visible_string("KFM_001"), D.visible_string("6970631400000000")]

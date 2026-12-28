@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from pydlms.cli import main, parse_endpoint
-from pydlms.simulator import ClientProfile, example_meter, serve
+from pycosem.cli import main, parse_endpoint
+from pycosem.simulator import ClientProfile, example_meter, serve
 from tests.meter_fixtures import load
 
 
@@ -105,7 +105,7 @@ def test_errors_are_reported_with_hint(endpoint, capsys):
 
 def test_verbose_trace_and_record(endpoint, tmp_path, capsys):
     record = tmp_path / "session.hex"
-    from pydlms.debug import disable_debug
+    from pycosem.debug import disable_debug
 
     try:
         assert (
@@ -116,7 +116,7 @@ def test_verbose_trace_and_record(endpoint, tmp_path, capsys):
     err = capsys.readouterr().err
     assert "TX" in err and "AARQ" in err.upper() or "APDU TX" in err
     lines = record.read_text().splitlines()
-    assert lines[0].startswith("# pydlms recording v1")
+    assert lines[0].startswith("# pycosem recording v1")
     assert lines[1].startswith("TX 0001")  # wrapper header of the AARQ
     assert any(line.startswith("RX ") for line in lines)
     assert any(line.startswith("TX-APDU c001") for line in lines)  # plaintext GET
@@ -130,7 +130,7 @@ def test_verbose_trace_and_record(endpoint, tmp_path, capsys):
 
 
 def test_log_layers_limits_output_to_the_chosen_layer(endpoint, capsys):
-    from pydlms.debug import disable_debug
+    from pycosem.debug import disable_debug
 
     read = ["read", endpoint, "--obis", "1.0.1.8.0.255", "--register"]
     try:
@@ -143,8 +143,8 @@ def test_log_layers_limits_output_to_the_chosen_layer(endpoint, capsys):
         disable_debug()
     # Without the filter the association and transport layers log as well,
     # so the second run proves the filter, not a quiet stack.
-    assert {"pydlms.wrapper", "pydlms.association", "pydlms.transport"} <= everything
-    assert only_wrapper == {"pydlms.wrapper"}
+    assert {"pycosem.wrapper", "pycosem.association", "pycosem.transport"} <= everything
+    assert only_wrapper == {"pycosem.wrapper"}
 
 
 def _logger_names(err: str) -> set[str]:
@@ -152,7 +152,7 @@ def _logger_names(err: str) -> set[str]:
     names = set()
     for line in err.splitlines():
         parts = line.split()
-        if len(parts) > 2 and parts[1].startswith("pydlms."):
+        if len(parts) > 2 and parts[1].startswith("pycosem."):
             names.add(parts[1])
     return names
 
@@ -209,7 +209,7 @@ def test_push_from_stdin(monkeypatch, capsys):
 
 @pytest.mark.parametrize(("hdlc", "scheme"), [(False, "tcp"), (True, "tcp+hdlc")])
 def test_simulate_command_serves_until_interrupted(hdlc, scheme, capsys):
-    """``pydlms simulate`` in a child process: read through it, then SIGINT."""
+    """``pycosem simulate`` in a child process: read through it, then SIGINT."""
     import os
     import re
     import signal
@@ -217,7 +217,7 @@ def test_simulate_command_serves_until_interrupted(hdlc, scheme, capsys):
     import sys
     from pathlib import Path
 
-    code = "import sys; from pydlms.cli import main; sys.exit(main(sys.argv[1:]))"
+    code = "import sys; from pycosem.cli import main; sys.exit(main(sys.argv[1:]))"
     argv = [sys.executable, "-c", code, "simulate", "--port", "0"]
     if hdlc:
         argv.append("--hdlc")
@@ -242,7 +242,7 @@ def test_simulate_command_serves_until_interrupted(hdlc, scheme, capsys):
 
 
 def test_simulate_replay_answers_like_the_recorded_meter(endpoint, tmp_path, capsys):
-    """Record a read, then ``pydlms simulate --replay`` serves the same answer."""
+    """Record a read, then ``pycosem simulate --replay`` serves the same answer."""
     import os
     import re
     import signal
@@ -254,7 +254,7 @@ def test_simulate_replay_answers_like_the_recorded_meter(endpoint, tmp_path, cap
     read = ["read", "--obis", "1.0.32.7.0.255", "--register"]
     assert main(["--record", str(record), read[0], endpoint, *read[1:]]) == 0
     recorded = capsys.readouterr().out
-    code = "import sys; from pydlms.cli import main; sys.exit(main(sys.argv[1:]))"
+    code = "import sys; from pycosem.cli import main; sys.exit(main(sys.argv[1:]))"
     argv = [sys.executable, "-c", code, "simulate", "--port", "0", "--replay", str(record)]
     root = str(Path(__file__).resolve().parent.parent)
     env = {**os.environ, "PYTHONPATH": root}
@@ -277,9 +277,9 @@ def test_simulate_replay_answers_like_the_recorded_meter(endpoint, tmp_path, cap
 
 def test_decode_xml_edit_encode_and_replay(endpoint, tmp_path, capsys):
     """record -> decode --xml -> edit -> encode --recording -> replay."""
-    from pydlms.cosem.interface_classes import ClassId
-    from pydlms.recording import load_recording
-    from pydlms.replay import ReplayMeter
+    from pycosem.cosem.interface_classes import ClassId
+    from pycosem.recording import load_recording
+    from pycosem.replay import ReplayMeter
 
     record = tmp_path / "session.hex"
     obis = "0.0.96.1.0.255"
@@ -289,7 +289,7 @@ def test_decode_xml_edit_encode_and_replay(endpoint, tmp_path, capsys):
     from_frames = capsys.readouterr().out
     assert main(["decode", "--file", str(record), "--xml", "--apdus"]) == 0
     xml = capsys.readouterr().out
-    assert xml.startswith("<pydlms-session") and "<AARQ>" in from_frames
+    assert xml.startswith("<pycosem-session") and "<AARQ>" in from_frames
     assert '<visible-string value="PYD0000000001" />' in xml
     edited = tmp_path / "edited.xml"
     edited.write_text(xml.replace("PYD0000000001", "EDITED"))
@@ -302,7 +302,7 @@ def test_decode_xml_edit_encode_and_replay(endpoint, tmp_path, capsys):
     replay = ReplayMeter(load_recording(replayed))
     server = serve(replay)
     try:
-        from pydlms.client import DlmsClient
+        from pycosem.client import DlmsClient
 
         with DlmsClient.tcp(*server.server_address, timeout=5) as meter:
             assert meter.get(obis, ClassId.DATA, 2).value == "EDITED"
@@ -315,9 +315,9 @@ def test_decode_xml_edit_encode_and_replay(endpoint, tmp_path, capsys):
 
 def test_gurux_dialect_edit_encode_and_replay(endpoint, tmp_path, capsys):
     """The same loop through the Gurux translator dialect."""
-    from pydlms.cosem.interface_classes import ClassId
-    from pydlms.recording import load_recording
-    from pydlms.replay import ReplayMeter
+    from pycosem.cosem.interface_classes import ClassId
+    from pycosem.recording import load_recording
+    from pycosem.replay import ReplayMeter
 
     record = tmp_path / "session.hex"
     obis = "0.0.96.1.0.255"
@@ -325,7 +325,7 @@ def test_gurux_dialect_edit_encode_and_replay(endpoint, tmp_path, capsys):
     capsys.readouterr()
     assert main(["decode", "--file", str(record), "--xml", "--apdus", "--dialect", "gurux"]) == 0
     xml = capsys.readouterr().out
-    assert xml.startswith('<pydlms-session version="1" dialect="gurux">')
+    assert xml.startswith('<pycosem-session version="1" dialect="gurux">')
     assert '<String Value="PYD0000000001" />' in xml and "<GetRequestNormal>" in xml
     edited = tmp_path / "edited.xml"
     edited.write_text(xml.replace("PYD0000000001", "EDITED"))
@@ -334,7 +334,7 @@ def test_gurux_dialect_edit_encode_and_replay(endpoint, tmp_path, capsys):
     replayed.write_text(capsys.readouterr().out)
     server = serve(ReplayMeter(load_recording(replayed)))
     try:
-        from pydlms.client import DlmsClient
+        from pycosem.client import DlmsClient
 
         with DlmsClient.tcp(*server.server_address, timeout=5) as meter:
             assert meter.get(obis, ClassId.DATA, 2).value == "EDITED"
@@ -344,9 +344,9 @@ def test_gurux_dialect_edit_encode_and_replay(endpoint, tmp_path, capsys):
 
 
 def test_simulator_options_build_a_replay_meter(tmp_path):
-    from pydlms.replay import ReplayMeter
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import _parser, meter_from_args
+    from pycosem.replay import ReplayMeter
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import _parser, meter_from_args
 
     record = tmp_path / "session.hex"
     record.write_text("TX-APDU c001c100030100010800ff0200\nRX-APDU c401c1000600000001\n")
@@ -371,15 +371,15 @@ def test_bad_hex_rejected():
 def test_version(capsys):
     with pytest.raises(SystemExit):
         main(["--version"])
-    assert "pydlms" in capsys.readouterr().out
+    assert "pycosem" in capsys.readouterr().out
 
 
 def test_all_auth_levels_via_cli(tmp_path, capsys):
     pytest.importorskip("cryptography")
     from cryptography.hazmat.primitives import serialization
 
-    from pydlms.security import ec
-    from pydlms.security.hls import Mechanism
+    from pycosem.security import ec
+    from pycosem.security.hls import Mechanism
 
     sim = example_meter(encryption_key=bytes(range(16)), authentication_key=bytes(range(16, 32)))
     client_key = ec.generate_private_key(1)
@@ -410,7 +410,7 @@ def test_all_auth_levels_via_cli(tmp_path, capsys):
     )
     server = serve(sim)
     url = "tcp://{}:{}".format(*server.server_address)
-    title = ["--system-title", "5059444C4D533031"]
+    title = ["--system-title", "5059434F53454D31"]
     try:
         for extra in (
             ["--client", "20", "--auth", "hls", "--password", "secret"],
@@ -448,7 +448,7 @@ def test_all_auth_levels_via_cli(tmp_path, capsys):
 
 def test_invocation_counter_options(tmp_path, capsys):
     pytest.importorskip("cryptography")
-    from pydlms.security.hls import Mechanism
+    from pycosem.security.hls import Mechanism
 
     key, ak = bytes(range(16)), bytes(range(16, 32))
     sim = example_meter(encryption_key=key, authentication_key=ak)

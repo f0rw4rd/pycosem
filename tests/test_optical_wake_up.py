@@ -14,9 +14,9 @@ import logging
 
 import pytest
 
-from pydlms.exceptions import DlmsTimeoutError, ProtocolError
-from pydlms.transports.iec62056_21 import BREAK, SIGN_OFF
-from pydlms.transports.serial import OpticalTransport
+from pycosem.exceptions import DlmsTimeoutError, ProtocolError
+from pycosem.transports.iec62056_21 import BREAK, SIGN_OFF
+from pycosem.transports.serial import OpticalTransport
 from tests.test_optical_mode_c import GOOD, ModeCPort
 from tests.test_transports import LGZ_ACK, LGZ_IDENT, FakePort
 
@@ -65,7 +65,7 @@ def no_real_sleep(monkeypatch):
     def fail(seconds):
         raise AssertionError(f"real time.sleep({seconds}) in a clock-injected test")
 
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", fail)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", fail)
 
 
 @pytest.fixture
@@ -95,7 +95,7 @@ def test_send_break_writes_b0(clock):
 def test_send_break_crlf_form_is_opt_in(clock):
     # Gurux's form: SOH B0 ETX CR LF, no BCC. The CR LF ends the line for
     # meters that read lines and have no inter-character timeout.
-    from pydlms.transports.iec62056_21 import BREAK_CRLF
+    from pycosem.transports.iec62056_21 import BREAK_CRLF
 
     port = ClockPort({}, clock)
     _optical(port, clock, break_form="crlf").send_break()
@@ -239,7 +239,7 @@ def test_close_after_failed_sign_off_still_restores(clock, caplog):
     port = ClockPort({REQUEST: LGZ_IDENT, LGZ_ACK: LGZ_ACK}, clock, 1)  # B1 unanswered
     transport = _optical(port, clock, wake_up="fast")
     transport.sign_on()
-    with caplog.at_level(logging.WARNING, logger="pydlms.transport"):
+    with caplog.at_level(logging.WARNING, logger="pycosem.transport"):
         transport.close()
     assert "B1" in caplog.text
     assert transport._serial is None
@@ -286,7 +286,7 @@ def test_wake_up_rejects_unknown_mode():
 def test_sign_on_without_injected_clock_uses_module_time(monkeypatch):
     """The default clock is resolved at call time, so patching the module's
     time functions (as the older optical tests do) keeps working."""
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     transport = OpticalTransport("fake", timeout=1)
     transport._serial = FakePort({REQUEST: LGZ_IDENT, LGZ_ACK: LGZ_ACK})
     assert transport.sign_on().manufacturer == "LGZ"
@@ -296,7 +296,7 @@ def test_sign_on_without_injected_clock_uses_module_time(monkeypatch):
 
 
 def test_client_optical_passes_wake_up_and_break():
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     transport = DlmsClient.optical(
         "loop://", wake_up="fast", break_before_sign_on=True
@@ -310,7 +310,7 @@ def test_client_optical_passes_wake_up_and_break():
 
 
 def _cli_client(*argv):
-    from pydlms.cli import build_client, build_parser
+    from pycosem.cli import build_client, build_parser
 
     return build_client(build_parser().parse_args(["clock", *argv]))
 

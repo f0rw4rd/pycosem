@@ -1,10 +1,10 @@
 """APDUs whose Gurux translator XML is frozen in ``tests/fixtures/gurux_xml``.
 
-``build()`` lists every APDU shape pydlms produces: the simulator session and
+``build()`` lists every APDU shape pycosem produces: the simulator session and
 hand-built APDUs of ``test_apduxml``, the real captures, every result and
 error code, every conformance bit, the ACSE variants, data types and the
 ciphered wrappers. ``python -m tests.gurux_xml_corpus`` runs them through
-``GXDLMSTranslator`` (image ``pydlms-gurux-client``, see
+``GXDLMSTranslator`` (image ``pycosem-gurux-client``, see
 ``tests/integration/gurux_client/Dockerfile``) and rewrites the fixture.
 """
 
@@ -17,17 +17,17 @@ import sys
 from pathlib import Path
 
 FIXTURE = Path(__file__).parent / "fixtures" / "gurux_xml" / "translator.json"
-IMAGE = "pydlms-gurux-client"
+IMAGE = "pycosem-gurux-client"
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
 
 
 def _probes() -> list[tuple[str, bytes]]:
-    from pydlms.apdu import sn, xdlms
-    from pydlms.apdu.acse import AARE, AARQ, RLRE, RLRQ, ApplicationContext
-    from pydlms.cosem.data import CompactArray, DlmsData, TypeDescription
-    from pydlms.cosem.enums import ActionResult, DataAccessResult, DataType
-    from pydlms.obis import ObisCode
+    from pycosem.apdu import sn, xdlms
+    from pycosem.apdu.acse import AARE, AARQ, RLRE, RLRQ, ApplicationContext
+    from pycosem.cosem.data import CompactArray, DlmsData, TypeDescription
+    from pycosem.cosem.enums import ActionResult, DataAccessResult, DataType
+    from pycosem.obis import ObisCode
 
     energy = ObisCode.parse("1.0.1.8.0.255")
     att = xdlms.AttributeDescriptor(3, energy, 2)
@@ -364,11 +364,11 @@ def _probes() -> list[tuple[str, bytes]]:
 
 
 def _ciphered() -> list[tuple[str, bytes]]:
-    from pydlms.apdu import sn, xdlms
-    from pydlms.apdu.acse import AARQ, ApplicationContext
-    from pydlms.obis import ObisCode
-    from pydlms.security import ciphering
-    from pydlms.security.context import SecurityContext
+    from pycosem.apdu import sn, xdlms
+    from pycosem.apdu.acse import AARQ, ApplicationContext
+    from pycosem.obis import ObisCode
+    from pycosem.security import ciphering
+    from pycosem.security.context import SecurityContext
     from tests.crypto.test_gurux_general_frames import FRAMES
 
     ctx = SecurityContext(EK, AK, client_system_title=b"ABCDEFGH", invocation_counter=5)
@@ -403,7 +403,7 @@ def _ciphered() -> list[tuple[str, bytes]]:
 
 def build() -> list[dict]:
     """``{"name", "apdu", "keys"}`` rows; keys are hex (encryption, authentication)."""
-    from pydlms.recording import deframe
+    from pycosem.recording import deframe
     from tests import test_apduxml as t
     from tests.meter_fixtures import all_names, load
 

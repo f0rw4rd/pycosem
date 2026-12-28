@@ -5,12 +5,12 @@ The go-dlms image's ``hdlc`` mode (``tests/interop/go-dlms/adapter/hdlc.go``)
 serves the library's station on TCP in front of its DLMS server sessions;
 ``-modulo128`` sets ``Station.Modulo128`` (SNRME taken, two-octet I and S
 control fields, windows up to 127), without it SNRME is answered with DM.
-pydlms is driven over it with ``hdlc_modulus=128``: an independent
+pycosem is driven over it with ``hdlc_modulus=128``: an independent
 implementation of the extended control field, the windows above 7 and the
 sequence wrap, and of the fallback to SNRM.
 
-Image: ``docker build -t pydlms-interop-go-dlms tests/interop/go-dlms``;
-``PYDLMS_GO_DLMS_IMAGE`` selects another tag.
+Image: ``docker build -t pycosem-interop-go-dlms tests/interop/go-dlms``;
+``PYCOSEM_GO_DLMS_IMAGE`` selects another tag.
 """
 
 from __future__ import annotations
@@ -22,19 +22,19 @@ import time
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.debug import FrameRecorder
-from pydlms.exceptions import ProtocolError
-from pydlms.hdlc.connection import HdlcParameters
-from pydlms.hdlc.framing import MODULO_128, FrameReader, FrameType, HdlcModeTracker
-from pydlms.recording import deframe
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.debug import FrameRecorder
+from pycosem.exceptions import ProtocolError
+from pycosem.hdlc.connection import HdlcParameters
+from pycosem.hdlc.framing import MODULO_128, FrameReader, FrameType, HdlcModeTracker
+from pycosem.recording import deframe
 from tests.interop.oracle import require_image
 
 pytestmark = pytest.mark.integration
 
-IMAGE = os.environ.get("PYDLMS_GO_DLMS_IMAGE", "pydlms-interop-go-dlms")
+IMAGE = os.environ.get("PYCOSEM_GO_DLMS_IMAGE", "pycosem-interop-go-dlms")
 BIG = "0.0.128.0.0.255"  # octet-string of 1500 octets in the adapter
 
 

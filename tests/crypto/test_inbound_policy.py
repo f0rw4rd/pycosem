@@ -12,11 +12,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError
-from pydlms.security import gcm
-from pydlms.security.ciphering import unwrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.suites import SecurityControl, SecurityPolicy
+from pycosem.exceptions import AuthenticationError
+from pycosem.security import gcm
+from pycosem.security.ciphering import unwrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.suites import SecurityControl, SecurityPolicy
 
 EK, AK = bytes(range(16)), bytes(range(16, 32))
 SERVER = b"MMM\x00\x00\x00\x00\x01"

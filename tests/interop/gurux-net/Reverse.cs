@@ -1,5 +1,5 @@
 // The Gurux.DLMS.Net *client*
-// reading a DLMS server (here `pydlms simulate`) over TCP with the wrapper.
+// reading a DLMS server (here `pycosem simulate`) over TCP with the wrapper.
 //
 //   dotnet gxoracle.dll client HOST PORT none
 //   dotnet gxoracle.dll client HOST PORT lls PASSWORD

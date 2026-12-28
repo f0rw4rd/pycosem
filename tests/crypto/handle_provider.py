@@ -1,13 +1,13 @@
 """A test crypto provider whose keys live behind integer handles.
 
-Stands in for an HSM: pydlms only ever holds the integers. Raw ``bytes``
-key references (session keys pydlms creates itself) are accepted as the
+Stands in for an HSM: pycosem only ever holds the integers. Raw ``bytes``
+key references (session keys pycosem creates itself) are accepted as the
 provider contract requires. Every call is recorded as ``(operation,
 key reference)`` so tests can see what reached the provider.
 
 The arithmetic is the raw ``cryptography`` primitives in
-:mod:`pydlms.security.gcm` / :mod:`pydlms.security.ec`, so results must
-equal :class:`~pydlms.security.provider.SoftwareProvider` byte for byte.
+:mod:`pycosem.security.gcm` / :mod:`pycosem.security.ec`, so results must
+equal :class:`~pycosem.security.provider.SoftwareProvider` byte for byte.
 """
 
 from __future__ import annotations
@@ -22,9 +22,9 @@ from cryptography.hazmat.primitives.keywrap import (
     aes_key_wrap,
 )
 
-from pydlms.exceptions import AuthenticationError
-from pydlms.security import ec, gcm
-from pydlms.security.provider import flatten_aad
+from pycosem.exceptions import AuthenticationError
+from pycosem.security import ec, gcm
+from pycosem.security.provider import flatten_aad
 
 
 class HandleProvider:
@@ -50,7 +50,7 @@ class HandleProvider:
 
     def _key(self, ref: Any) -> Any:
         if isinstance(ref, (bytes, bytearray)):
-            return bytes(ref)  # a session key pydlms created
+            return bytes(ref)  # a session key pycosem created
         if isinstance(ref, int) and not isinstance(ref, bool) and ref in self._keys:
             return self._keys[ref]
         raise KeyError("unknown key handle")

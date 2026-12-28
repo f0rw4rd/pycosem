@@ -12,11 +12,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.acse import RLRE, RLRQ
-from pydlms.exceptions import DecodeError, SecurityError
-from pydlms.security.ciphering import unwrap, wrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.suites import SecurityControl
+from pycosem.apdu.acse import RLRE, RLRQ
+from pycosem.exceptions import DecodeError, SecurityError
+from pycosem.security.ciphering import unwrap, wrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.suites import SecurityControl
 from tests.crypto.vectors import (
     E2_INITIATE_REQUEST,
     E5_INITIATE_RESPONSE,

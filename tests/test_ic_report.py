@@ -1,4 +1,4 @@
-"""``pydlms discover-ic --report``: invocation-counter evidence without values."""
+"""``pycosem discover-ic --report``: invocation-counter evidence without values."""
 
 from __future__ import annotations
 
@@ -6,16 +6,16 @@ import json
 
 import pytest
 
-from pydlms import cli
-from pydlms.apdu.acse import AARQ
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataAccessResult
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.counters import VENDOR_LOCATIONS, CounterLocation, register_location
-from pydlms.ic_report import ic_report
-from pydlms.obis import ObisCode
-from pydlms.simulator import example_meter, serve
+from pycosem import cli
+from pycosem.apdu.acse import AARQ
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataAccessResult
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.counters import VENDOR_LOCATIONS, CounterLocation, register_location
+from pycosem.ic_report import ic_report
+from pycosem.obis import ObisCode
+from pycosem.simulator import example_meter, serve
 
 pytest.importorskip("cryptography")
 

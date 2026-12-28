@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.obis import ObisCode
-from pydlms.push import PushDecoder, PushRecord
-from pydlms.security.context import SecurityContext
-from pydlms.security.suites import SecurityPolicy
+from pycosem.obis import ObisCode
+from pycosem.push import PushDecoder, PushRecord
+from pycosem.security.context import SecurityContext
+from pycosem.security.suites import SecurityPolicy
 from tests.meter_fixtures import all_names, load
 
 pytest.importorskip("cryptography")
@@ -96,7 +96,7 @@ def decode(name: str):
     security = None
     if fx.encryption_key is not None:
         security = security_for(fx)
-    from pydlms.profiles import get_profile
+    from pycosem.profiles import get_profile
 
     profile = get_profile(PROFILES[name]) if name in PROFILES else None
     decoder = PushDecoder(
@@ -222,7 +222,7 @@ def test_sagemcom_descriptor_pairs_carry_class_and_attribute():
 
 
 def test_ciphered_push_needs_a_key():
-    from pydlms.exceptions import DlmsError
+    from pycosem.exceptions import DlmsError
 
     fx = load("mbus_netz_noe_p1")
     with pytest.raises(DlmsError, match="SecurityContext"):
@@ -240,7 +240,7 @@ def test_hdlc_split_delivery_byte_by_byte():
 
 
 def test_repeated_capture_rejected_as_replay():
-    from pydlms.exceptions import ReplayError
+    from pycosem.exceptions import ReplayError
 
     fx = load("hdlc_landis_gyr_e450")
     decoder = PushDecoder(
@@ -260,7 +260,7 @@ def test_repeated_capture_rejected_as_replay():
 )
 def test_lg_e450_cii_profile_labels_leading_clock(name, clock):
     """The IDIS CII push leads with a date-time that carries no OBIS code."""
-    from pydlms.profiles import get_profile
+    from pycosem.profiles import get_profile
 
     fx = load(name)
     security = SecurityContext(fx.encryption_key, fx.authentication_key)
@@ -293,9 +293,9 @@ def test_kmswest_is_ciphered_without_key():
       guessed key cannot be checked cryptographically; ``0000541F`` =
       invocation counter 21535; the remaining 72 octets are ciphertext.
     """
-    from pydlms.exceptions import DecodeError, DlmsError
-    from pydlms.explain import explain
-    from pydlms.mbus import decode_mbus_frame
+    from pycosem.exceptions import DecodeError, DlmsError
+    from pycosem.explain import explain
+    from pycosem.mbus import decode_mbus_frame
     from tests.meter_fixtures import DUMPS
 
     raw = bytes.fromhex((DUMPS / "mbus_kmswest.log").read_text().strip())

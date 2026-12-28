@@ -6,8 +6,8 @@ libraries stand in for one: each is given the broadcast key as ``ek``
 (PROTOCOL.md: the encryption key doubles as the broadcast key) and must
 recover the plaintext of a glo- and a general-glo broadcast in all three
 policies, and must refuse the same APDU given the unicast key or with a
-tampered tag. Images: ``docker build -t pydlms-interop-go-dlms
-tests/interop/go-dlms`` and ``docker build -t pydlms-interop-gurux-net
+tampered tag. Images: ``docker build -t pycosem-interop-go-dlms
+tests/interop/go-dlms`` and ``docker build -t pycosem-interop-gurux-net
 tests/interop/gurux-net``.
 """
 
@@ -17,11 +17,11 @@ import pytest
 
 pytest.importorskip("cryptography")
 
-from pydlms.apdu.acse import AARE, ApplicationContext  # noqa: E402
-from pydlms.association import Association, AssociationSettings  # noqa: E402
-from pydlms.security.ciphering import wrap  # noqa: E402
-from pydlms.security.context import SecurityContext  # noqa: E402
-from pydlms.security.suites import SecurityPolicy  # noqa: E402
+from pycosem.apdu.acse import AARE, ApplicationContext  # noqa: E402
+from pycosem.association import Association, AssociationSettings  # noqa: E402
+from pycosem.security.ciphering import wrap  # noqa: E402
+from pycosem.security.context import SecurityContext  # noqa: E402
+from pycosem.security.suites import SecurityPolicy  # noqa: E402
 from tests.interop.model import op_decrypt_bytes  # noqa: E402
 from tests.interop.oracle import Oracle, require_image  # noqa: E402
 from tests.test_association import INITIATE_RESPONSE, ScriptedLink  # noqa: E402
@@ -36,7 +36,7 @@ SERVER = bytes.fromhex("4d4d4d0000bc614e")
 UNCONFIRMED_SET = bytes.fromhex("c1018100010000600100ff0200090141")
 UNCONFIRMED_ACTION = bytes.fromhex("c30101004600006003 00ff010100".replace(" ", ""))
 
-IMAGES = ["pydlms-interop-go-dlms", "pydlms-interop-gurux-net"]
+IMAGES = ["pycosem-interop-go-dlms", "pycosem-interop-gurux-net"]
 
 
 class _Link(ScriptedLink):
@@ -89,9 +89,9 @@ def _expected(oracle, policy: SecurityPolicy, plain: bytes) -> bytes:
     """The plaintext the oracle returns. Gurux.DLMS.Net 6f26301 drops the
     last 12 octets of an encryption-only broadcast (SC 0x60): GXGMac.Decrypt
     strips a tag when ``(sc & 0xF0) != 0x20`` but checks one only when
-    ``(sc & 0x30) != 0x20`` (GXGMac.cs:287,294). A Gurux bug, not a pydlms
+    ``(sc & 0x30) != 0x20`` (GXGMac.cs:287,294). A Gurux bug, not a pycosem
     one: go-dlms and
-    pydlms recover the whole APDU."""
+    pycosem recover the whole APDU."""
     if oracle.image.endswith("gurux-net") and policy == SecurityPolicy.ENCRYPTED:
         return plain[:-12]
     return plain
@@ -102,7 +102,7 @@ def test_oracle_recovers_the_plaintext_with_the_broadcast_key(oracle, protection
     apdu = _broadcast(plain, protection, policy)
     assert apdu[2 if protection == "glo" else 11] & 0x40  # SC names the broadcast key
     reply = _decrypt(oracle, BK, apdu)
-    # pydlms's own side of the protocol (model.py) opens it too.
+    # pycosem's own side of the protocol (model.py) opens it too.
     assert op_decrypt_bytes(BK.hex(), AK.hex(), CLIENT.hex(), apdu) == plain
     want = _expected(oracle, policy, plain)
     assert reply == {"ok": True, "result": {"plaintext": want.hex()}}

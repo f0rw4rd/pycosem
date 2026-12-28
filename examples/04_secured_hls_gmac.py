@@ -9,8 +9,8 @@ import os
 
 from _meter import HOST, connect
 
-from pydlms import Mechanism, SecurityContext
-from pydlms.simulator import ClientProfile, example_meter
+from pycosem import Mechanism, SecurityContext
+from pycosem.simulator import ClientProfile, example_meter
 
 EK = bytes.fromhex(os.environ.get("DLMS_EK", "000102030405060708090A0B0C0D0E0F"))
 AK = bytes.fromhex(os.environ.get("DLMS_AK", "D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF"))
@@ -24,7 +24,7 @@ if not HOST:
 security = SecurityContext(
     encryption_key=EK,
     authentication_key=AK,
-    client_system_title=b"PYDLMS01",
+    client_system_title=b"PYCOSEM1",
     invocation_counter=1,  # continue from the meter's last counter on a real meter
 )
 

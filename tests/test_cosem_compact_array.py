@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.cosem.data import CompactArray, DlmsData, TypeDescription, decode_data, encode_data
-from pydlms.cosem.enums import DataType as T
-from pydlms.exceptions import DecodeError
+from pycosem.cosem.data import CompactArray, DlmsData, TypeDescription, decode_data, encode_data
+from pycosem.cosem.enums import DataType as T
+from pycosem.exceptions import DecodeError
 
 U16 = TypeDescription(T.LONG_UNSIGNED)
 STRUCT_U16_BOOL = TypeDescription(T.STRUCTURE, members=(U16, TypeDescription(T.BOOLEAN)))
@@ -102,14 +102,14 @@ def test_mismatched_item_rejected_on_build():
 _CHILD = """
 import resource, sys
 resource.setrlimit(resource.RLIMIT_AS, (1 << 29, 1 << 29))
-from pydlms.exceptions import DecodeError
+from pycosem.exceptions import DecodeError
 kind, raw = sys.argv[1], bytes.fromhex(sys.argv[2])
 try:
     if kind == "data":
-        from pydlms.cosem.data import decode_data
+        from pycosem.cosem.data import decode_data
         decode_data(raw)
     else:
-        from pydlms.push import decode_notification
+        from pycosem.push import decode_notification
         decode_notification(raw)
 except DecodeError as exc:
     print("DecodeError", exc)

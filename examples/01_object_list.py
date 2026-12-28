@@ -3,7 +3,7 @@
 
 from _meter import connect
 
-from pydlms.catalog import obis_name
+from pycosem.catalog import obis_name
 
 with connect() as meter:
     view = meter.get_association_view()

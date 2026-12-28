@@ -1,5 +1,5 @@
 [package]
-name = "pydlms-interop-rust-dlms"
+name = "pycosem-interop-rust-dlms"
 version = "0.0.0"
 edition = "2024"
 publish = false

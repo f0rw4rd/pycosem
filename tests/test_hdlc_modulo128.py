@@ -20,24 +20,24 @@ import itertools
 
 import pytest
 
-from pydlms.exceptions import (
+from pycosem.exceptions import (
     ChecksumError,
     DlmsTimeoutError,
     FrameRejectError,
     FramingError,
     ProtocolError,
 )
-from pydlms.hdlc import FrameReject, HdlcModeTracker, decode_frmr
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.connection import (
+from pycosem.hdlc import FrameReject, HdlcModeTracker, decode_frmr
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.connection import (
     MAX_WINDOW_128,
     HdlcLink,
     HdlcParameters,
     max_window,
     parse_parameter_field,
 )
-from pydlms.hdlc.crc import crc16_x25
-from pydlms.hdlc.framing import (
+from pycosem.hdlc.crc import crc16_x25
+from pycosem.hdlc.framing import (
     LLC_REQUEST,
     MODULO_128,
     PF_BIT,
@@ -52,9 +52,9 @@ from pydlms.hdlc.framing import (
     decode_frame,
     encode_frame,
 )
-from pydlms.hdlc.frmr import FRMR_INFO_LEN_128
-from pydlms.simulator import HdlcServer, example_meter, serve
-from pydlms.transports.base import LoopbackTransport
+from pycosem.hdlc.frmr import FRMR_INFO_LEN_128
+from pycosem.simulator import HdlcServer, example_meter, serve
+from pycosem.transports.base import LoopbackTransport
 
 SERVER = HdlcAddress.server(1)
 CLIENT = HdlcAddress.client(16)

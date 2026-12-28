@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError
-from pydlms.security.ciphering import unwrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import KeyInfo, wrap_general_ciphering
+from pycosem.exceptions import AuthenticationError
+from pycosem.security.ciphering import unwrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import KeyInfo, wrap_general_ciphering
 from tests.crypto.vectors import GB_PLAINTEXT
 
 EK, AK = bytes(range(16)), bytes(range(16, 32))

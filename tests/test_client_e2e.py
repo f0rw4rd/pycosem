@@ -15,15 +15,15 @@ import threading
 
 import pytest
 
-from pydlms.apdu.xdlms import Conformance, date_time_value, entry_descriptor, range_descriptor
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataAccessResult, Unit
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import AssociationError, KeyMissingError, ProtocolError, ServiceError
-from pydlms.security.hls import Mechanism
-from pydlms.simulator import ClientProfile, _Session, example_meter, serve
-from pydlms.wrapper import decode_wrapper, encode_wrapper
+from pycosem.apdu.xdlms import Conformance, date_time_value, entry_descriptor, range_descriptor
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataAccessResult, Unit
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import AssociationError, KeyMissingError, ProtocolError, ServiceError
+from pycosem.security.hls import Mechanism
+from pycosem.simulator import ClientProfile, _Session, example_meter, serve
+from pycosem.wrapper import decode_wrapper, encode_wrapper
 
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
@@ -49,7 +49,7 @@ def meter():
 
 def security(**kw):
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     return SecurityContext(EK, AK, client_system_title=CLIENT_TITLE, **kw)
 
@@ -241,7 +241,7 @@ def test_hls_sha256_ciphered(meter):
 
 def test_hls_gmac_wrong_key_rejected(meter):
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     meter.clients[16] = ClientProfile(Mechanism.HLS_GMAC, ciphered=True)
     bad = SecurityContext(EK, bytes(16), client_system_title=CLIENT_TITLE)
@@ -312,7 +312,7 @@ def test_short_name_hls(meter):
 
 
 def test_hdlc_segmentation_both_directions(meter):
-    from pydlms.hdlc.connection import HdlcParameters
+    from pycosem.hdlc.connection import HdlcParameters
 
     host, port = meter.start(hdlc=True)
     m = DlmsClient.tcp(host, port, hdlc=True, timeout=3)
@@ -335,7 +335,7 @@ def test_release_and_reconnect(meter):
 
 
 def test_service_before_association_raises(meter):
-    from pydlms.exceptions import ProtocolError
+    from pycosem.exceptions import ProtocolError
 
     m = DlmsClient.tcp(*meter.start(), timeout=3)
     m.auto_associate = False
@@ -347,9 +347,9 @@ def test_service_before_association_raises(meter):
 
 def test_read_push_from_wrapper_link():
     """A meter pushing a DataNotification to a listening client (wrapper link)."""
-    from pydlms.apdu.xdlms import DataNotification
-    from pydlms.transports.base import LoopbackTransport
-    from pydlms.wrapper import WrapperLink, encode_wrapper
+    from pycosem.apdu.xdlms import DataNotification
+    from pycosem.transports.base import LoopbackTransport
+    from pycosem.wrapper import WrapperLink, encode_wrapper
 
     note = DataNotification(
         7,
@@ -498,8 +498,8 @@ def test_action_never_exceeds_server_max_pdu(meter, settings, size):
 
 
 def test_request_larger_than_server_max_pdu_is_refused_before_sending(meter):
-    from pydlms.apdu.xdlms import AttributeDescriptor, SetRequestWithList
-    from pydlms.obis import ObisCode
+    from pycosem.apdu.xdlms import AttributeDescriptor, SetRequestWithList
+    from pycosem.obis import ObisCode
 
     meter.max_pdu = 256
     descriptor = AttributeDescriptor(ClassId.DATA, ObisCode.parse("0.0.42.0.0.255"), 2)
@@ -541,7 +541,7 @@ def test_read_profile_entry_columns_narrow_the_column_list(meter):
 
 
 def test_read_profile_range_selected_values_narrow_the_column_list(meter):
-    from pydlms.obis import ObisCode
+    from pycosem.obis import ObisCode
 
     start = dt.datetime(2024, 5, 1, 1, 0, tzinfo=dt.timezone.utc)
     end = dt.datetime(2024, 5, 1, 1, 30, tzinfo=dt.timezone.utc)
@@ -558,8 +558,8 @@ def test_read_profile_range_selected_values_narrow_the_column_list(meter):
 
 
 def test_read_profile_rejects_rows_that_do_not_match_the_columns(meter):
-    from pydlms.exceptions import DecodeError
-    from pydlms.obis import ObisCode
+    from pycosem.exceptions import DecodeError
+    from pycosem.obis import ObisCode
 
     key = (ClassId.PROFILE_GENERIC, ObisCode.parse("1.0.99.1.0.255"))
     rows = meter.objects[key][2].value
@@ -573,7 +573,7 @@ def test_range_descriptor_bounds_are_instants_not_octets(meter):
     the instant (Blue Book 4.1.6.1 date-time fields)."""
     from dataclasses import replace
 
-    from pydlms.cosem.time import CosemDateTime
+    from pycosem.cosem.time import CosemDateTime
 
     def bound(when):
         stamp = CosemDateTime.from_datetime(when)
@@ -605,7 +605,7 @@ def test_get_many_splits_requests_to_fit_the_server_pdu(meter):
 
 
 def test_short_name_method_address_uses_the_object_version(meter):
-    from pydlms.obis import ObisCode
+    from pycosem.obis import ObisCode
 
     called = []
     meter.add_object(
@@ -669,9 +669,9 @@ def test_plain_release_status(meter):
 def test_close_disconnects_and_keeps_the_counter_when_release_is_refused(
     meter, monkeypatch, tmp_path
 ):
-    from pydlms.apdu.acse import RLRE
-    from pydlms.counters import CounterStore
-    from pydlms.exceptions import AuthenticationError
+    from pycosem.apdu.acse import RLRE
+    from pycosem.counters import CounterStore
+    from pycosem.exceptions import AuthenticationError
 
     # A meter that answers the ciphered RLRQ without user-information.
     monkeypatch.setattr(meter, "_ciphered_rlre", lambda rlrq, session: RLRE(0))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HDLC over a serial line (needs pyserial: ``pip install "pydlms-client[serial]"``).
+"""HDLC over a serial line (needs pyserial: ``pip install "pycosem[serial]"``).
 
 DLMS_SERIAL is a device or any pyserial URL (``/dev/ttyUSB0``,
 ``rfc2217://host:port``, ``socket://host:port``); DLMS_BAUD defaults to 9600.
@@ -12,7 +12,7 @@ import os
 
 from _meter import start_simulator
 
-from pydlms import DlmsClient
+from pycosem import DlmsClient
 
 port = os.environ.get("DLMS_SERIAL")
 if not port:

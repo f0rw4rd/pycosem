@@ -89,7 +89,7 @@ body:
     attributes:
       label: IC report
       description: >-
-        Output of `pydlms discover-ic <endpoint> --report` (public client 16,
+        Output of `pycosem discover-ic <endpoint> --report` (public client 16,
         reads only). It names where the meter keeps its invocation counters
         and never contains counter values, serial numbers or system titles;
         check it before posting anyway.
@@ -105,6 +105,6 @@ body:
         Paste the hex of the APDU or frame that fails, or attach a pcap. If the
         frame is ciphered and you can share a test key, include it (never share a
         production key). This is the single most useful thing for diagnosis.
-        Run a `--record` file through `pydlms redact` before attaching it.
+        Run a `--record` file through `pycosem redact` before attaching it.
     validations:
       required: false

@@ -1,6 +1,6 @@
 /*
  * libmbus (rscada/libmbus) as an independent wired M-Bus master for
- * pydlms's MbusServer: SND_NKE (or a secondary selection), then for every
+ * pycosem's MbusServer: SND_NKE (or a secondary selection), then for every
  * APDU given in hex one SND_UD with CI 0x10 (STSAP 16, DTSAP 1) and
  * REQ_UD2 polls with toggling FCB until a final DLMS segment (CI bit 4)
  * arrives. Frames are built by mbus_frame_pack and received through

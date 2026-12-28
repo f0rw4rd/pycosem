@@ -6,8 +6,8 @@ import datetime as dt
 
 import pytest
 
-from pydlms.cosem.time import ClockStatus, CosemDate, CosemDateTime, CosemTime
-from pydlms.exceptions import DecodeError
+from pycosem.cosem.time import ClockStatus, CosemDate, CosemDateTime, CosemTime
+from pycosem.exceptions import DecodeError
 
 # Kaifa MA309M push (esphome-libs/dlms_parser mbus_kaifa_ma309m, Apache-2.0):
 # 2026-06-05 12:37:45.00, deviation 0x8880 = -120 min (CEST), status 0x80 (DST).

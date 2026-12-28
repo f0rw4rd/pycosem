@@ -1,4 +1,4 @@
-"""Pluggable crypto provider (pydlms.security.provider).
+"""Pluggable crypto provider (pycosem.security.provider).
 
 * The default SoftwareProvider and a HandleProvider (keys behind integer
   handles) give identical bytes on every envelope and key-info kind; the
@@ -15,17 +15,17 @@ import logging
 
 import pytest
 
-from pydlms.debug import TRACE, enable_debug
-from pydlms.exceptions import (
+from pycosem.debug import TRACE, enable_debug
+from pycosem.exceptions import (
     AuthenticationError,
     CryptoProviderError,
     KeyMissingError,
     SecurityError,
 )
-from pydlms.security import ec, gcm, hls
-from pydlms.security.ciphering import unwrap, wrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import (
+from pycosem.security import ec, gcm, hls
+from pycosem.security.ciphering import unwrap, wrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import (
     ONE_PASS_DH,
     STATIC_UNIFIED_MODEL,
     KeyInfo,
@@ -34,7 +34,7 @@ from pydlms.security.general import (
     wrap_general_ciphering,
     wrap_general_signing,
 )
-from pydlms.security.provider import (
+from pycosem.security.provider import (
     AadKey,
     CryptoProvider,
     GuardedProvider,
@@ -42,7 +42,7 @@ from pydlms.security.provider import (
     flatten_aad,
     resolve,
 )
-from pydlms.security.suites import SecurityControl, SecuritySuite
+from pycosem.security.suites import SecurityControl, SecuritySuite
 from tests.crypto.handle_provider import HandleProvider
 from tests.crypto.vectors import (
     GB_AK,
@@ -250,7 +250,7 @@ def test_handle_mode_keeps_key_bytes_off_the_context_and_out_of_logs(caplog):
             assert str(handle) not in text and hex(handle) not in text
     enable_debug(TRACE)
     try:
-        with caplog.at_level(TRACE, logger="pydlms"):
+        with caplog.at_level(TRACE, logger="pycosem"):
             apdu = wrap(sender, GB_PLAINTEXT)
             assert unwrap(receiver, apdu).plaintext == GB_PLAINTEXT
             bad = bytearray(apdu)
@@ -258,7 +258,7 @@ def test_handle_mode_keeps_key_bytes_off_the_context_and_out_of_logs(caplog):
             with pytest.raises(AuthenticationError):
                 unwrap(receiver, bytes(bad))
     finally:
-        logging.getLogger("pydlms").setLevel(logging.WARNING)
+        logging.getLogger("pycosem").setLevel(logging.WARNING)
     log = caplog.text
     assert "decipher" in log  # the trace really ran
     for secret in secrets:
@@ -277,11 +277,11 @@ def test_handle_context_skips_raw_length_checks_but_not_raw_ones():
         ctx.set_dedicated_key(bytes(15))
 
 
-# -- policy stays in pydlms --------------------------------------------------------------
+# -- policy stays in pycosem --------------------------------------------------------------
 
 
 def test_inbound_policy_and_counter_checks_hold_in_handle_mode():
-    from pydlms.exceptions import ReplayError
+    from pycosem.exceptions import ReplayError
 
     provider = HandleProvider()
     ek, ak = provider.add(GB_EK), provider.add(GB_AK)
@@ -522,7 +522,7 @@ def test_certificate_checked_against_a_handle_signing_key():
 
 @pytest.mark.parametrize("suite", [S1, S2], ids=["suite1", "suite2"])
 def test_key_agreement_offer_signed_by_a_handle(suite):
-    from pydlms.security import keyagreement
+    from pycosem.security import keyagreement
 
     key = ec.generate_private_key(suite)
     provider = HandleProvider()
@@ -543,7 +543,7 @@ def test_key_agreement_offer_signed_by_a_handle(suite):
 
 
 def test_counter_store_key_of_a_handle(tmp_path):
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     provider = HandleProvider()
     ctx = SecurityContext(provider.add(GB_EK), provider.add(GB_AK), provider=provider)
@@ -573,7 +573,7 @@ def test_missing_key_still_reported_as_missing():
 
 @pytest.fixture
 def sim():
-    from pydlms.simulator import example_meter, serve
+    from pycosem.simulator import example_meter, serve
 
     meter = example_meter(encryption_key=GB_EK, authentication_key=GB_AK)
     server = serve(meter)
@@ -584,7 +584,7 @@ def sim():
 
 
 def _connect(sim, **settings):
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     host, port = sim.address
     return DlmsClient.tcp(host, port, timeout=3, **settings)
@@ -592,8 +592,8 @@ def _connect(sim, **settings):
 
 @pytest.mark.parametrize("dedicated", [False, True], ids=["glo", "ded"])
 def test_hls_gmac_association_with_handle_keys(sim, dedicated):
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile
 
     sim.clients[16] = ClientProfile(Mechanism.HLS_GMAC, ciphered=True)
     provider = HandleProvider()
@@ -612,8 +612,8 @@ def test_hls_gmac_association_with_handle_keys(sim, dedicated):
 
 
 def test_hls_mechanism_2_and_7_with_handles(sim):
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile
 
     secret = b"0123456789ABCDEF"
     provider = HandleProvider()

@@ -1,7 +1,7 @@
 """Wireshark's DLMS dissector as an independent decoder of what we send.
 
-A real pydlms session against the simulator is recorded, written to a pcap
-and dissected by tshark >= 4.6 (``pydlms-tshark`` image, see
+A real pycosem session against the simulator is recorded, written to a pcap
+and dissected by tshark >= 4.6 (``pycosem-tshark`` image, see
 ``tests/integration/tshark/Dockerfile``). Wireshark's dissector is a separate
 reading of the standard: if it flags a frame as malformed or names a
 different service, one of us is wrong.
@@ -14,23 +14,23 @@ import subprocess
 
 import pytest
 
-from pydlms.apdu.xdlms import (
+from pycosem.apdu.xdlms import (
     AttributeDescriptor,
     DataNotification,
     EventNotificationRequest,
     entry_descriptor,
 )
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.debug import FrameRecorder
-from pydlms.obis import ObisCode
-from pydlms.simulator import example_meter, serve
-from pydlms.wrapper import HEADER_SIZE, decode_header, encode_wrapper
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.debug import FrameRecorder
+from pycosem.obis import ObisCode
+from pycosem.simulator import example_meter, serve
+from pycosem.wrapper import HEADER_SIZE, decode_header, encode_wrapper
 from tests.integration.pcap import write_pcap
 
 pytestmark = pytest.mark.integration
-IMAGE = "pydlms-tshark"
+IMAGE = "pycosem-tshark"
 
 
 def _image_available() -> bool:
@@ -99,7 +99,7 @@ def dissection(tmp_path_factory):
     directory.chmod(0o755)
     pcap = directory / "session.pcap"
     # Unsolicited pushes the meter would send: DataNotification and
-    # EventNotification-Request, built by pydlms.
+    # EventNotification-Request, built by pycosem.
     pushes = [
         DataNotification(7, DlmsData.structure([DlmsData.uint32(1234)])).to_bytes(),
         EventNotificationRequest(
@@ -170,7 +170,7 @@ def test_wireshark_names_every_service(dissection, needle):
     assert needle in dissection
 
 
-# --- HDLC frames built by pydlms ------------------------------------------------
+# --- HDLC frames built by pycosem ------------------------------------------------
 
 # set-request-normal with the unconfirmed service class (Invoke-Id 0x81).
 _UNCONFIRMED_SET = bytes.fromhex("c10181000100006001 00ff02000a0141".replace(" ", ""))
@@ -185,10 +185,10 @@ def hdlc_dissection(tmp_path_factory):
         pytest.skip(
             f"docker image {IMAGE} missing: docker build -t {IMAGE} tests/integration/tshark"
         )
-    from pydlms.hdlc.address import HdlcAddress
-    from pydlms.hdlc.connection import HdlcLink, HdlcParameters
-    from pydlms.hdlc.framing import FrameType, HdlcFrame, encode_frame
-    from pydlms.transports.base import LoopbackTransport
+    from pycosem.hdlc.address import HdlcAddress
+    from pycosem.hdlc.connection import HdlcLink, HdlcParameters
+    from pycosem.hdlc.framing import FrameType, HdlcFrame, encode_frame
+    from pycosem.transports.base import LoopbackTransport
 
     transport = LoopbackTransport()
     transport.open()
@@ -260,7 +260,7 @@ def gbt_dissection(tmp_path_factory):
         pytest.skip(
             f"docker image {IMAGE} missing: docker build -t {IMAGE} tests/integration/tshark"
         )
-    from pydlms.apdu.xdlms import Conformance
+    from pycosem.apdu.xdlms import Conformance
 
     sim = example_meter(max_pdu=256)
     sim.conformance |= Conformance.GENERAL_BLOCK_TRANSFER

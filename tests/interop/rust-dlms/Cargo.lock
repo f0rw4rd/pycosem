@@ -311,7 +311,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pydlms-interop-rust-dlms"
+name = "pycosem-interop-rust-dlms"
 version = "0.0.0"
 dependencies = [
  "aes 0.8.4",

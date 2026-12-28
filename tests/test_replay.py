@@ -4,21 +4,21 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.acse import AARE
-from pydlms.apdu.tags import Tag
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataAccessResult
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.debug import FrameRecorder
-from pydlms.exceptions import DecodeError, ServiceError
-from pydlms.obis import ObisCode
-from pydlms.recording import deframe, parse_recording, session_apdus
-from pydlms.replay import ReplayMeter
-from pydlms.security.hls import Mechanism
-from pydlms.simulator import ClientProfile, example_meter, serve
-from pydlms.wrapper import encode_wrapper
+from pycosem.apdu import xdlms
+from pycosem.apdu.acse import AARE
+from pycosem.apdu.tags import Tag
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataAccessResult
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.debug import FrameRecorder
+from pycosem.exceptions import DecodeError, ServiceError
+from pycosem.obis import ObisCode
+from pycosem.recording import deframe, parse_recording, session_apdus
+from pycosem.replay import ReplayMeter
+from pycosem.security.hls import Mechanism
+from pycosem.simulator import ClientProfile, example_meter, serve
+from pycosem.wrapper import encode_wrapper
 
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
@@ -53,7 +53,7 @@ def _replay(meter, hdlc=False, **kw):
 
 def _security():
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     return SecurityContext(EK, AK, client_system_title=CLIENT_TITLE)
 
@@ -154,7 +154,7 @@ def _value(invoke: int, value: int) -> bytes:
 
 
 def _associated(meter):
-    from pydlms.simulator import _Session
+    from pycosem.simulator import _Session
 
     return _Session(associated=True)
 

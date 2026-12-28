@@ -22,11 +22,11 @@ from pathlib import Path
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError, DecodeError, ReplayError
-from pydlms.security import ec, gcm
-from pydlms.security.ciphering import unwrap
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import (
+from pycosem.exceptions import AuthenticationError, DecodeError, ReplayError
+from pycosem.security import ec, gcm
+from pycosem.security.ciphering import unwrap
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import (
     GeneralAad,
     KeyInfo,
     SigningForm,
@@ -35,7 +35,7 @@ from pydlms.security.general import (
     wrap_general_ciphering,
     wrap_general_signing,
 )
-from pydlms.security.suites import SecurityControl, SecurityPolicy, SecuritySuite
+from pycosem.security.suites import SecurityControl, SecurityPolicy, SecuritySuite
 from tests.crypto.test_general import CLIENT, KINDS, SERVER, pair
 from tests.crypto.vectors import (
     GB_AK,
@@ -76,7 +76,7 @@ def _wrap(ctx, info=IDENTIFIED, sc=None):
 
 
 def test_defaults_are_the_gurux_forms_and_silent(caplog):
-    with caplog.at_level(logging.WARNING, logger="pydlms"):
+    with caplog.at_level(logging.WARNING, logger="pycosem"):
         ctx = SecurityContext(bytes(16), bytes(16))
     assert ctx.general_aad is GeneralAad.SC_AK
     assert ctx.signing_form is SigningForm.CONTENT
@@ -87,7 +87,7 @@ def test_defaults_are_the_gurux_forms_and_silent(caplog):
     ("kw", "word"), [(WITH_HEADER, "AAD"), (PREFIXED, "signed data")], ids=["aad", "signing"]
 )
 def test_non_default_form_warns_once_at_construction(caplog, kw, word):
-    with caplog.at_level(logging.WARNING, logger="pydlms"):
+    with caplog.at_level(logging.WARNING, logger="pycosem"):
         ctx = SecurityContext(bytes(16), bytes(16), **kw)
     warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert len(warnings) == 1
@@ -97,7 +97,7 @@ def test_non_default_form_warns_once_at_construction(caplog, kw, word):
 
 
 def test_both_non_default_forms_warn_once_each(caplog):
-    with caplog.at_level(logging.WARNING, logger="pydlms"):
+    with caplog.at_level(logging.WARNING, logger="pycosem"):
         SecurityContext(bytes(16), bytes(16), **WITH_HEADER, **PREFIXED)
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 2
 

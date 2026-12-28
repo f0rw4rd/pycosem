@@ -1,13 +1,13 @@
 """Interop with the Rust DLMS crates.
 
-One image, ``pydlms-interop-rust-dlms`` (``docker build -t pydlms-interop-rust-dlms
+One image, ``pycosem-interop-rust-dlms`` (``docker build -t pycosem-interop-rust-dlms
 tests/interop/rust-dlms``), hosts four roles:
 
 - the default command: a PROTOCOL.md oracle over dlms-cosem-rs 0.1.0 (hupe1980);
 - ``push-parser``: a PROTOCOL.md oracle over dlms_cosem 0.2.0 (reitermarkus);
 - ``server [--ciphered]``: a dlms-cosem-rs ``Server`` on the TCP wrapper (phase 3);
 - ``client HOST:PORT [--ciphered]``: a dlms-cosem-rs ``ClientSession`` run against
-  ``pydlms simulate`` (phase 4).
+  ``pycosem simulate`` (phase 4).
 
 Every outcome other than agree / both-reject / unsupported is listed below with its
 verdict and asserted exactly, so a new disagreement (or a fixed one) fails the test.
@@ -26,31 +26,31 @@ from tests.interop.oracle import Oracle, require_image
 
 pytestmark = pytest.mark.integration
 
-#: ``PYDLMS_RUST_DLMS_IMAGE`` points the tests at another build without
+#: ``PYCOSEM_RUST_DLMS_IMAGE`` points the tests at another build without
 #: retagging the shared image.
-IMAGE = os.environ.get("PYDLMS_RUST_DLMS_IMAGE", "pydlms-interop-rust-dlms")
+IMAGE = os.environ.get("PYCOSEM_RUST_DLMS_IMAGE", "pycosem-interop-rust-dlms")
 EK = bytes(range(16))
 AK = bytes(range(0xD0, 0xE0))
 #: Sender system title of the Gurux-generated glo-/ded- vectors in the XML corpus.
 GURUX_TITLE = "4142434445464748"
 
 _UNDEFINED_SERVICE_ERROR = (
-    "only-pydlms-rejects",
+    "only-pycosem-rejects",
     "ServiceError choice [8] is not in the Green Book ServiceError CHOICE ([0]-[7], task "
-    "[9], other-error [10]); pydlms rejects it since 120f85e, dlms-cosem-rs accepts any "
-    "choice octet. pydlms follows the ASN.1.",
+    "[9], other-error [10]); pycosem rejects it since 120f85e, dlms-cosem-rs accepts any "
+    "choice octet. pycosem follows the ASN.1.",
 )
 _EXCEPTION_NO_COUNTER = (
-    "only-pydlms-rejects",
+    "only-pycosem-rejects",
     "ExceptionResponse service-error invocation-counter-error [6] is IMPLICIT Unsigned32 "
-    "(Green Book xDLMS ASN.1), so the 4 counter octets are required; pydlms enforces that "
-    "since 7c98299, dlms-cosem-rs reports invocation_counter None. pydlms follows the ASN.1.",
+    "(Green Book xDLMS ASN.1), so the 4 counter octets are required; pycosem enforces that "
+    "since 7c98299, dlms-cosem-rs reports invocation_counter None. pycosem follows the ASN.1.",
 )
 _TAGGED_DATE_TIME = (
     "only-oracle-rejects",
     "Kaifa sends the Data-Notification date-time as 09 0c <12 octets> (a Data-typed "
     "octet-string); the Green Book ASN.1 has a bare A-XDR OCTET STRING there, so 09 is "
-    "read as a length of 9. dlms-cosem-rs is strict (0 or 12 octets), pydlms tolerates "
+    "read as a length of 9. dlms-cosem-rs is strict (0 or 12 octets), pycosem tolerates "
     "the vendor form on purpose (date_time_tagged).",
 )
 
@@ -66,14 +66,14 @@ KNOWN_COSEM_RS = {
     "apdu:sn-read-block-number": (
         "disagree",
         "Adapter naming only: the ReadResponse block-number [3] result is kind "
-        "'read-result-block-number' there and 'read-result' in pydlms; block_number agrees.",
+        "'read-result-block-number' there and 'read-result' in pycosem; block_number agrees.",
     ),
     **{
         f"apdu:access-request-{k}-selection": (
             "only-oracle-rejects",
             "ACCESS get/set-with-selection: dlms-cosem-rs reads the access-selection with an "
             "OPTIONAL flag (its AttributeDescriptorWithSelection, as in GET-with-list); the "
-            "jDLMS ASN.1 classes, cB-Sigma and pydlms have a plain Selective-Access-Descriptor "
+            "jDLMS ASN.1 classes, cB-Sigma and pycosem have a plain Selective-Access-Descriptor "
             "there (Green Book clause not read).",
         )
         for k in ("get", "set")
@@ -82,7 +82,7 @@ KNOWN_COSEM_RS = {
 
 #: Adapters built before ACCESS support map only the ACCESS data list, as
 #: "values"; such rows are left out of the comparison (rebuild the image).
-_OLD_ACCESS_ADAPTER = ".values: pydlms has no such field"
+_OLD_ACCESS_ADAPTER = ".values: pycosem has no such field"
 
 _NO_EMPTY_DATE_TIME = (
     "only-oracle-rejects",
@@ -193,7 +193,7 @@ def test_dlms_cosem_rs_decrypt(image):
     [
         # Octet 0, the glo- tag, is outside the GCM input (AAD = SC || AK, Green Book
         # 9.2.7.2.4): C8 -> C9 (glo-set-request) still opens, to the unchanged GET
-        # plaintext. pydlms's decrypt behaves the same; the inner tag is the check.
+        # plaintext. pycosem's decrypt behaves the same; the inner tag is the check.
         ("ciphered-glo-get", [0]),
         ("ciphered-general-glo", []),
     ],
@@ -234,19 +234,19 @@ def test_push_parser_does_not_verify_the_gcm_tag(image):
     assert plain.startswith("c001c100030100010800ff0200") and len(plain) == 2 * (13 + 12)
 
 
-# --- phase 3: pydlms DlmsClient against the dlms-cosem-rs Server ------------------------
+# --- phase 3: pycosem DlmsClient against the dlms-cosem-rs Server ------------------------
 
 
 def _security(ic: int = 0, ak: bytes = AK):
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
-    return SecurityContext(EK, ak, client_system_title=b"PYDLMS01", invocation_counter=ic)
+    return SecurityContext(EK, ak, client_system_title=b"PYCOSEM1", invocation_counter=ic)
 
 
 #: Association LN version 1 has 9 attributes (Blue Book 4.4.3); the server does not
 #: implement 7 (secret, write-only) and 9 (security_setup_reference). Since bd1749f
-#: pydlms describes class 15 v1 by its own layout and no longer asks for 10/11 (P2).
+#: pycosem describes class 15 v1 by its own layout and no longer asks for 10/11 (P2).
 SWEEP_ERRORS = {f"0.0.40.0.0.255/15/{a}" for a in (7, 9)}
 
 
@@ -267,7 +267,7 @@ def _check_sweep(report: dict) -> None:
 
 
 def test_sweep_dlms_cosem_rs_server_public(image):
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
     from tests.interop.server import running, sweep
 
     with running(IMAGE, "server", ready="listening") as (host, port):
@@ -276,9 +276,9 @@ def test_sweep_dlms_cosem_rs_server_public(image):
 
 
 def test_sweep_dlms_cosem_rs_server_hls_gmac_ciphered(image):
-    from pydlms.client import DlmsClient
-    from pydlms.exceptions import AssociationError, InvocationCounterError
-    from pydlms.security.hls import Mechanism
+    from pycosem.client import DlmsClient
+    from pycosem.exceptions import AssociationError, InvocationCounterError
+    from pycosem.security.hls import Mechanism
     from tests.interop.server import running, sweep
 
     gmac = {"client_sap": 1, "mechanism": Mechanism.HLS_GMAC, "timeout": 10}
@@ -290,7 +290,7 @@ def test_sweep_dlms_cosem_rs_server_hls_gmac_ciphered(image):
         assert security.invocation_counter > 40  # every GET went out ciphered
 
         # The server keeps the replay window across associations: a restarted counter is
-        # refused at the AARQ with invocation-counter-error, and pydlms's retry recovers.
+        # refused at the AARQ with invocation-counter-error, and pycosem's retry recovers.
         stale = DlmsClient.tcp(host, port, security=_security(), **gmac)
         with pytest.raises(InvocationCounterError):
             stale.connect()
@@ -307,12 +307,12 @@ def test_sweep_dlms_cosem_rs_server_hls_gmac_ciphered(image):
         wrong.link.disconnect()
 
 
-# --- phase 4: the dlms-cosem-rs ClientSession against pydlms simulate --------------------
+# --- phase 4: the dlms-cosem-rs ClientSession against pycosem simulate --------------------
 
 
 def _client_report(*flags: str) -> dict:
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile, example_meter, serve
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile, example_meter, serve
 
     if "--ciphered" in flags:
         sim = example_meter(encryption_key=EK, authentication_key=AK)
@@ -356,11 +356,11 @@ def _check_client(report: dict) -> None:
     assert report["release"] == "Released"
 
 
-def test_dlms_cosem_rs_client_reads_pydlms_simulate(image):
+def test_dlms_cosem_rs_client_reads_pycosem_simulate(image):
     _check_client(_client_report())
 
 
-def test_dlms_cosem_rs_client_hls_gmac_ciphered_reads_pydlms_simulate(image):
+def test_dlms_cosem_rs_client_hls_gmac_ciphered_reads_pycosem_simulate(image):
     report = _client_report("--ciphered")
     _check_client(report)
     assert report["server_system_title"] == b"PYD\x00\x00\x00\x00\x01".hex()

@@ -13,8 +13,8 @@ import threading
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.simulator import MbusServer, example_meter
+from pycosem.client import DlmsClient
+from pycosem.simulator import MbusServer, example_meter
 
 pytestmark = pytest.mark.integration
 serial = pytest.importorskip("serial")

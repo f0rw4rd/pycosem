@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import AuthenticationError, DecodeError
-from pydlms.security.ciphering import unwrap
-from pydlms.security.suites import SecurityControl, SecurityPolicy
-from pydlms.security.v44 import v44_decompressor
+from pycosem.exceptions import AuthenticationError, DecodeError
+from pycosem.security.ciphering import unwrap
+from pycosem.security.suites import SecurityControl, SecurityPolicy
+from pycosem.security.v44 import v44_decompressor
 from tests.crypto.test_decompressor import SC_COMPRESSED, Hook, general_glo, receiver
 from tests.v44_encoder import compress
 

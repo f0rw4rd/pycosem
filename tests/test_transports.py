@@ -7,15 +7,15 @@ import threading
 
 import pytest
 
-from pydlms.exceptions import DlmsTimeoutError, ProtocolError, TransportError
-from pydlms.transports.base import LoopbackTransport
-from pydlms.transports.serial import (
+from pycosem.exceptions import DlmsTimeoutError, ProtocolError, TransportError
+from pycosem.transports.base import LoopbackTransport
+from pycosem.transports.serial import (
     BAUD_CHARS,
     OpticalTransport,
     SerialTransport,
     parse_identification,
 )
-from pydlms.transports.tcp import TcpTransport, UdpTransport
+from pycosem.transports.tcp import TcpTransport, UdpTransport
 
 
 def _echo_server(kind=socket.SOCK_STREAM):
@@ -110,14 +110,14 @@ def test_serial_loop_url():
 def test_serial_bad_port():
     pytest.importorskip("serial")
     with pytest.raises(TransportError):
-        SerialTransport("/dev/does-not-exist-pydlms").open()
+        SerialTransport("/dev/does-not-exist-pycosem").open()
 
 
 def test_serial_socket_url_to_hdlc_simulator():
     """HDLC over a pyserial socket:// URL to the simulator: the serial code path."""
     pytest.importorskip("serial")
-    from pydlms.client import DlmsClient
-    from pydlms.simulator import example_meter, serve
+    from pycosem.client import DlmsClient
+    from pycosem.simulator import example_meter, serve
 
     server = serve(example_meter(), hdlc=True)
     host, port = server.server_address
@@ -201,7 +201,7 @@ def _optical(replies, **kw):
 
 
 def test_optical_sign_on_mode_e(monkeypatch):
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     t = _optical({b"/?!\r\n": b"/LGZ5\\2ZMD3104100\r\n", b"\x06252\r\n": b"\x06252\r\n"})
     ident = t.sign_on()
     port = t._serial
@@ -212,7 +212,7 @@ def test_optical_sign_on_mode_e(monkeypatch):
 
 
 def test_optical_baud_capped(monkeypatch):
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     t = _optical(
         {b"/?12345678!\r\n": b"/ABC6\\2X\r\n", b"\x06242\r\n": b"\x06242\r\n"},
         max_baud=4800,
@@ -246,7 +246,7 @@ class EchoPort(FakePort):
 
 def _recording_sleep(monkeypatch, port):
     events = []
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: events.append(s))
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: events.append(s))
     original = port.write
 
     def write(data):
@@ -259,7 +259,7 @@ def _recording_sleep(monkeypatch, port):
 
 def test_optical_sign_on_skips_echo_of_the_request(monkeypatch):
     """REVIEW F13 repro: the echo /?!<CR><LF> was parsed as identification."""
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     t = OpticalTransport("fake", timeout=1)
     t._serial = EchoPort({b"/?!\r\n": LGZ_IDENT, LGZ_ACK: LGZ_ACK})
     ident = t.sign_on()
@@ -288,7 +288,7 @@ def test_optical_lower_case_manufacturer_needs_only_20ms(monkeypatch):
 
 def test_optical_reads_switch_confirmation(monkeypatch):
     """REVIEW F13 repro: b'\\x06252\\r\\n' was left for the HDLC reader."""
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     # 7E1 read on an 8N1 port: the parity bit shows up in bit 7.
     confirm = bytes(octet | 0x80 if bin(octet).count("1") % 2 else octet for octet in LGZ_ACK)
     t = _optical({b"/?!\r\n": LGZ_IDENT, LGZ_ACK: confirm})
@@ -297,7 +297,7 @@ def test_optical_reads_switch_confirmation(monkeypatch):
 
 
 def test_optical_wrong_switch_confirmation_raises(monkeypatch):
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     t = _optical({b"/?!\r\n": LGZ_IDENT, LGZ_ACK: b"\x15"})
     t.switch_confirm_timeout = 0.05
     with pytest.raises(ProtocolError, match="switch"):
@@ -305,7 +305,7 @@ def test_optical_wrong_switch_confirmation_raises(monkeypatch):
 
 
 def test_optical_missing_switch_confirmation_is_tolerated(monkeypatch):
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     t = _optical({b"/?!\r\n": LGZ_IDENT})
     t.switch_confirm_timeout = 0.05
     t.sign_on()
@@ -353,7 +353,7 @@ def _scripted_serial_for_url(monkeypatch, replies):
 def test_optical_reopen_signs_on_at_300_baud_7e1(monkeypatch):
     """Wave 0 item 1 repro: after close() the transport kept the mode E rate,
     so a reopened link sent ``/?!`` at 9600 8N1 and the meter never heard it."""
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     opens = _scripted_serial_for_url(monkeypatch, {b"/?!\r\n": LGZ_IDENT, LGZ_ACK: LGZ_ACK})
     t = OpticalTransport("fake", timeout=1)
     t.open()
@@ -371,7 +371,7 @@ def test_optical_reopen_signs_on_at_300_baud_7e1(monkeypatch):
 def test_optical_repeated_sign_on_returns_to_sign_on_rate(monkeypatch):
     """A second sign_on() on an open link at the switched rate first drops
     back to 300 baud in the configured sign-on format."""
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     t = _optical({b"/?!\r\n": LGZ_IDENT, LGZ_ACK: LGZ_ACK})
     t.sign_on()
     t._serial.settings.clear()
@@ -381,7 +381,7 @@ def test_optical_repeated_sign_on_returns_to_sign_on_rate(monkeypatch):
 
 
 def test_optical_reopen_keeps_custom_sign_on_format(monkeypatch):
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     opens = _scripted_serial_for_url(monkeypatch, {b"/?!\r\n": LGZ_IDENT, LGZ_ACK: LGZ_ACK})
     t = OpticalTransport("fake", timeout=1, sign_on_bytesize=8, sign_on_parity="N")
     t.open()
@@ -398,7 +398,7 @@ def test_optical_reopen_fallback_does_not_sign_on_again(monkeypatch):
     """Repro: a driver that refuses the in-place 7E1 -> 8N1 switch (Linux
     PTYs, some USB adapters) made reconfigure() reopen through
     OpticalTransport.open(), which signed on again and recursed."""
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     opens = _scripted_serial_for_url(monkeypatch, {b"/?!\r\n": LGZ_IDENT, LGZ_ACK: LGZ_ACK})
     original = FakePort.apply_settings
 
@@ -427,7 +427,7 @@ def test_optical_identification_with_parity_bit_from_8n1_bridge(monkeypatch):
     """Repro: an 8N1 bridge (sign_on_bytesize=8) delivers the 7E1
     identification with the parity bit in bit 7; the line was parsed
     unmasked and rejected as not an identification message."""
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     t = _optical(
         {b"/?!\r\n": _with_even_parity(LGZ_IDENT), LGZ_ACK: _with_even_parity(LGZ_ACK)},
         sign_on_bytesize=8,
@@ -442,8 +442,8 @@ def test_serial_open_wraps_termios_errors(monkeypatch):
     # which is not an OSError; open() must still raise TransportError.
     termios = pytest.importorskip("termios")
     serial = pytest.importorskip("serial")
-    from pydlms.exceptions import TransportError
-    from pydlms.transports.serial import SerialTransport
+    from pycosem.exceptions import TransportError
+    from pycosem.transports.serial import SerialTransport
 
     def refuse(*args, **kwargs):
         raise termios.error(22, "Invalid argument")

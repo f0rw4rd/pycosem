@@ -5,7 +5,7 @@ under an agreed key outside, general-signing inside) and answers with the
 meter's layers for the third party: the same kinds, the request's
 transaction-id, invocation counter 0 under every new agreed key, or the
 unprotected annex J.3 layer when the third party neither ciphered nor gets
-a signed answer. Built from pydlms' own general-ciphering/-signing
+a signed answer. Built from pycosem' own general-ciphering/-signing
 primitives with a context whose own title is the meter's.
 """
 
@@ -13,9 +13,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pydlms.apdu.tags import Tag
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import (
+from pycosem.apdu.tags import Tag
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import (
     GeneralAad,
     KeyInfo,
     SigningForm,
@@ -25,8 +25,8 @@ from pydlms.security.general import (
     wrap_general_ciphering,
     wrap_general_signing,
 )
-from pydlms.security.suites import SecurityControl, SecurityPolicy
-from pydlms.security.thirdparty import wrap_unprotected_general_ciphering
+from pycosem.security.suites import SecurityControl, SecurityPolicy
+from pycosem.security.thirdparty import wrap_unprotected_general_ciphering
 
 
 @dataclass

@@ -6,7 +6,7 @@ of it is vendored): every association's conformance gains the Gurux
 ``Access`` bit (0x20000 in its enumeration, ``Enums/Conformance.cs``; ASN.1
 bit 17). Gurux's ``HandleAccessRequest`` takes kinds 1..3 (get, set,
 action) only; it answers gets correctly, plain and in general-glo, and
-sets and actions with a response pydlms must refuse (see below).
+sets and actions with a response pycosem must refuse (see below).
 """
 
 from __future__ import annotations
@@ -17,13 +17,13 @@ import subprocess
 
 import pytest
 
-from pydlms import AccessAction, AccessGet, AccessSet
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataAccessResult
-from pydlms.debug import FrameRecorder
-from pydlms.exceptions import DecodeError
-from pydlms.security.hls import Mechanism
+from pycosem import AccessAction, AccessGet, AccessSet
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataAccessResult
+from pycosem.debug import FrameRecorder
+from pycosem.exceptions import DecodeError
+from pycosem.security.hls import Mechanism
 from tests.integration import test_gurux_gbt as gbt
 
 pytestmark = pytest.mark.integration
@@ -73,12 +73,12 @@ def _meter(port: int, **kw) -> DlmsClient:
 
 def _ciphered(protection: str) -> dict:
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     # one server for the module: every association continues the counter
     counter = next(_COUNTERS)
     security = SecurityContext(
-        gbt.EK, gbt.AK, client_system_title=b"PYDLMS01", invocation_counter=counter
+        gbt.EK, gbt.AK, client_system_title=b"PYCOSEM1", invocation_counter=counter
     )
     return {
         "client_sap": 1,
@@ -90,7 +90,7 @@ def _ciphered(protection: str) -> dict:
 
 @pytest.mark.parametrize("protection", ["plain", "glo", "general-glo"])
 def test_access_get_kind_1(gurux_access, protection):
-    """Gurux answers ACCESS gets, plain and ciphered (pydlms sends general-glo
+    """Gurux answers ACCESS gets, plain and ciphered (pycosem sends general-glo
     under ``protection="glo"``; Gurux answers in the same envelope). The
     clock's time is read-protected in this template for both clients."""
     recorder = FrameRecorder()
@@ -121,7 +121,7 @@ def test_access_set_and_action_answers_are_malformed(gurux_access, op):
     """Pinned Gurux defect: ``HandleAccessRequest`` writes a result for a
     set or an action but no Data for it in the access-response-list-of-data
     (``DA c0000001 00 00 01 | 01 02 00``: one data announced, none sent), so
-    the counts cannot hold and pydlms refuses the response rather than
+    the counts cannot hold and pycosem refuses the response rather than
     guess. (It also answers Success without running the set or action.)"""
     with _meter(gurux_access) as meter, pytest.raises(DecodeError):
         meter.access([op])

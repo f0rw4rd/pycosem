@@ -1,9 +1,9 @@
 """Modulo-128 HDLC (SNRME) through the client, CLI and analysis tools.
 
 The link, codec and simulator tests are in ``test_hdlc_modulo128``; this
-file drives the opt-in from ``DlmsClient`` (``hdlc_modulus``), ``pydlms
-read --hdlc-modulo`` and ``pydlms simulate --hdlc-modulo``, and checks that
-``pydlms decode``, recordings and redaction read modulo-128 frames.
+file drives the opt-in from ``DlmsClient`` (``hdlc_modulus``), ``pycosem
+read --hdlc-modulo`` and ``pycosem simulate --hdlc-modulo``, and checks that
+``pycosem decode``, recordings and redaction read modulo-128 frames.
 """
 
 from __future__ import annotations
@@ -12,15 +12,15 @@ import contextlib
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.explain import explain
-from pydlms.hdlc.connection import HdlcLink, HdlcParameters
-from pydlms.hdlc.framing import MODULO_128, FrameType
-from pydlms.recording import deframe, session_apdus
-from pydlms.simulator import example_meter, serve
-from pydlms.transports.base import LoopbackTransport
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.explain import explain
+from pycosem.hdlc.connection import HdlcLink, HdlcParameters
+from pycosem.hdlc.framing import MODULO_128, FrameType
+from pycosem.recording import deframe, session_apdus
+from pycosem.simulator import example_meter, serve
+from pycosem.transports.base import LoopbackTransport
 from tests.test_hdlc_modulo128 import AARQ, CLIENT, ORACLE, SERVER, Peer, _u
 
 
@@ -64,7 +64,7 @@ def test_client_modulus_needs_hdlc():
 
 
 def test_cli_hdlc_modulo(capsys):
-    from pydlms.cli import main
+    from pycosem.cli import main
 
     with served(hdlc_window=30, hdlc_modulo128=True) as tcp:
         host, port = tcp.server_address[:2]
@@ -77,7 +77,7 @@ def test_cli_hdlc_modulo(capsys):
 
 
 def test_cli_no_fallback_fails_against_a_modulo_8_meter(capsys):
-    from pydlms.cli import main
+    from pycosem.cli import main
 
     with served() as tcp:
         host, port = tcp.server_address[:2]
@@ -96,15 +96,15 @@ def test_cli_no_fallback_fails_against_a_modulo_8_meter(capsys):
     ],
 )
 def test_cli_hdlc_modulo_usage_errors(argv, message):
-    from pydlms.cli import main
+    from pycosem.cli import main
 
     with pytest.raises(SystemExit, match=message):
         main(["read", *argv, "--obis", "1.0.1.8.0.255"])
 
 
 def test_simulate_cli_passes_hdlc_modulo(monkeypatch):
-    import pydlms.simulator as simulator
-    from pydlms.cli import main
+    import pycosem.simulator as simulator
+    from pycosem.cli import main
 
     seen = []
     monkeypatch.setattr(simulator, "main", lambda argv: seen.append(argv))
@@ -172,14 +172,14 @@ def test_explain_shows_the_extended_control_field():
 
 
 def test_cli_decode_hdlc_modulo(capsys):
-    from pydlms.cli import main
+    from pycosem.cli import main
 
     assert main(["decode", "--hdlc-modulo", "128", ORACLE["i_1_126_p0"]]) == 0
     assert "(modulo 128)" in capsys.readouterr().out
 
 
 def test_redaction_finds_modulo_128_frames():
-    from pydlms.redact import _frame_at
+    from pycosem.redact import _frame_at
 
     raw = bytes.fromhex(ORACLE["i_1_126_p0"])
     frame, end = _frame_at(raw, 0)

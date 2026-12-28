@@ -1,4 +1,4 @@
-// pydlms interop oracle for OpenMUC jDLMS (tests/interop/PROTOCOL.md).
+// pycosem interop oracle for OpenMUC jDLMS (tests/interop/PROTOCOL.md).
 //
 // Every decode below is jDLMS code: Data / COSEMpdu (A-XDR), ACSEApdu (BER,
 // asn1bean), DataConverter (Data -> DataObject) and GcmModule (AES-GCM).

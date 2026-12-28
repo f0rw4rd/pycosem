@@ -1,6 +1,6 @@
 """Replay tests for redacted session recordings.
 
-``simulator-example.hex`` was recorded from ``pydlms simulate`` (the example
+``simulator-example.hex`` was recorded from ``pycosem simulate`` (the example
 meter), not from a real meter: it exercises the record, redact and replay
 tooling and makes no claim about any device. Real-meter fixtures added under
 ``tests/meters/recordings/`` get a test of this shape each.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.redact import HEADER
+from pycosem.redact import HEADER
 from tests.meters.live_replay import RECORDINGS, load_fixture, read_only_script, replay_client
 
 
@@ -46,7 +46,7 @@ def test_unlabelled_or_unredacted_fixture_is_refused(tmp_path):
         "RX-APDU c40181000a0d" + b"PYD0000000001".hex(),
     ]
     (tmp_path / "plain.hex").write_text("\n".join(["# fixture-source: meter", *serial_read]))
-    with pytest.raises(ValueError, match="not a pydlms redact output"):
+    with pytest.raises(ValueError, match="not a pycosem redact output"):
         load_fixture("plain.hex", tmp_path)
     # The redact header pasted onto an unredacted recording does not pass either.
     (tmp_path / "pasted.hex").write_text(

@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.cosem.data import DlmsData, decode_data, encode_data
-from pydlms.exceptions import DecodeError
-from pydlms.profiles import india
-from pydlms.profiles.presets import get_preset
-from pydlms.security.hls import Mechanism
-from pydlms.security.suites import SecurityPolicy
+from pycosem.cosem.data import DlmsData, decode_data, encode_data
+from pycosem.exceptions import DecodeError
+from pycosem.profiles import india
+from pycosem.profiles.presets import get_preset
+from pycosem.security.hls import Mechanism
+from pycosem.security.suites import SecurityPolicy
 
 # -- associations -------------------------------------------------------------
 

@@ -1,6 +1,6 @@
-"""Run the corpus through pydlms (model.answer) and an oracle; classify each item.
+"""Run the corpus through pycosem (model.answer) and an oracle; classify each item.
 
-python -m tests.interop.compare pydlms-interop-<lib> [--op data] [--json out.json]
+python -m tests.interop.compare pycosem-interop-<lib> [--op data] [--json out.json]
 """
 
 from __future__ import annotations
@@ -15,30 +15,30 @@ from tests.interop.model import answer
 
 
 def subset_equal(theirs, ours, path="") -> str | None:
-    """None when every key the oracle reports equals pydlms's; else where it differs."""
+    """None when every key the oracle reports equals pycosem's; else where it differs."""
     if isinstance(theirs, dict) and isinstance(ours, dict):
         for key, value in theirs.items():
             if key not in ours:
-                return f"{path}.{key}: pydlms has no such field"
+                return f"{path}.{key}: pycosem has no such field"
             diff = subset_equal(value, ours[key], f"{path}.{key}")
             if diff:
                 return diff
         return None
     if isinstance(theirs, list) and isinstance(ours, list):
         if len(theirs) != len(ours):
-            return f"{path}: {len(theirs)} items vs pydlms {len(ours)}"
+            return f"{path}: {len(theirs)} items vs pycosem {len(ours)}"
         for i, (a, b) in enumerate(zip(theirs, ours, strict=True)):
             diff = subset_equal(a, b, f"{path}[{i}]")
             if diff:
                 return diff
         return None
-    return None if theirs == ours else f"{path}: {theirs!r} vs pydlms {ours!r}"
+    return None if theirs == ours else f"{path}: {theirs!r} vs pycosem {ours!r}"
 
 
 def classify(line: str, oracle) -> dict:
     ours = answer(line)
     theirs = oracle.ask(line)
-    row = {"input": line, "pydlms": ours, "oracle": theirs}
+    row = {"input": line, "pycosem": ours, "oracle": theirs}
     if theirs.get("unsupported"):
         row["outcome"] = "unsupported"
     elif ours["ok"] and theirs["ok"]:
@@ -49,7 +49,7 @@ def classify(line: str, oracle) -> dict:
     elif not ours["ok"] and not theirs["ok"]:
         row["outcome"] = "both-reject"
     else:
-        row["outcome"] = "only-pydlms-rejects" if not ours["ok"] else "only-oracle-rejects"
+        row["outcome"] = "only-pycosem-rejects" if not ours["ok"] else "only-oracle-rejects"
     return row
 
 
@@ -104,7 +104,7 @@ def main() -> int:
                 row["op"],
                 row["name"],
                 row["outcome"],
-                row.get("diff") or row["oracle"].get("error") or row["pydlms"].get("error"),
+                row.get("diff") or row["oracle"].get("error") or row["pycosem"].get("error"),
             )
     print(json.dumps(Counter(f"{r['op']}:{r['outcome']}" for r in rows), indent=1))
     if args.json:

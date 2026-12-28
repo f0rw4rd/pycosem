@@ -12,12 +12,12 @@ import datetime as dt
 
 import pytest
 
-from pydlms.apdu.xdlms import DataNotification
-from pydlms.cosem.data import DlmsData as D
-from pydlms.cosem.time import CosemDateTime
-from pydlms.exceptions import DecodeError
-from pydlms.obis import ObisCode
-from pydlms.push import PushDecoder, extract_records
+from pycosem.apdu.xdlms import DataNotification
+from pycosem.cosem.data import DlmsData as D
+from pycosem.cosem.time import CosemDateTime
+from pycosem.exceptions import DecodeError
+from pycosem.obis import ObisCode
+from pycosem.push import PushDecoder, extract_records
 
 
 def o(text: str) -> D:
@@ -121,7 +121,7 @@ def test_push_decoder_with_capture_objects():
 
 
 def test_trailing_octets_after_the_body_mark_the_push_incomplete():
-    from pydlms.push import decode_notification
+    from pycosem.push import decode_notification
 
     good = DataNotification(1, D.structure([o("1.0.1.8.0.255"), D.uint32(5)])).to_bytes()
     _, records, complete = decode_notification(good)
@@ -132,8 +132,8 @@ def test_trailing_octets_after_the_body_mark_the_push_incomplete():
 
 
 def test_lenient_body_decode_reports_trailing_octets():
-    from pydlms.cosem.data import encode_data
-    from pydlms.push import decode_body_lenient
+    from pycosem.cosem.data import encode_data
+    from pycosem.push import decode_body_lenient
 
     raw = encode_data(D.structure([D.uint32(5)]))
     assert decode_body_lenient(raw)[1]

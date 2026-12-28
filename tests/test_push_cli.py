@@ -1,13 +1,13 @@
-"""``pydlms push --capture-objects FILE`` and ``--from-meter URL``."""
+"""``pycosem push --capture-objects FILE`` and ``--from-meter URL``."""
 
 from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.xdlms import DataNotification
-from pydlms.cli import build_parser, main
-from pydlms.cosem.data import DlmsData as D
-from pydlms.simulator import example_meter, serve
+from pycosem.apdu.xdlms import DataNotification
+from pycosem.cli import build_parser, main
+from pycosem.cosem.data import DlmsData as D
+from pycosem.simulator import example_meter, serve
 from tests.test_push_setup import PUSH_SETUP, TEXT
 
 

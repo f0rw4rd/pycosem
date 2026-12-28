@@ -1,4 +1,4 @@
-"""The interop harness itself, against pydlms as its own oracle (no Docker)."""
+"""The interop harness itself, against pycosem as its own oracle (no Docker)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class SelfOracle:
         return json.loads(json.dumps(answer(line)))
 
 
-def test_pydlms_agrees_with_itself_on_the_whole_corpus():
+def test_pycosem_agrees_with_itself_on_the_whole_corpus():
     rows = compare.run(SelfOracle())
     assert rows and {r["outcome"] for r in rows} <= {"agree", "both-reject"}
     assert sum(r["op"] == "data" for r in rows) == len(corpus.data_values())
@@ -33,7 +33,7 @@ def test_encode_data_round_trips_every_value():
 def test_subset_comparison():
     ours = {"kind": "x", "a": 1, "b": {"t": "unsigned", "v": 2}}
     assert compare.subset_equal({"kind": "x", "a": 1}, ours) is None
-    assert compare.subset_equal({"a": 2}, ours) == ".a: 2 vs pydlms 1"
+    assert compare.subset_equal({"a": 2}, ours) == ".a: 2 vs pycosem 1"
     assert "no such field" in compare.subset_equal({"c": 1}, ours)
 
 

@@ -6,7 +6,7 @@
 // COSEM object (OBIS, class id, value, scaler/unit). It produces no data
 // tree, so `push` answers with that capture list instead of the protocol's
 // {long_invoke_id, date_time, body}; tests/interop/test_push_parsers.py maps
-// pydlms's PushDecoder records onto the same shape.
+// pycosem's PushDecoder records onto the same shape.
 //
 // Ops:
 //   hello

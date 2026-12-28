@@ -10,7 +10,7 @@ GETs on the object.
 What the Gurux server (6f263019, behaviour only) does, pinned here:
 
 * ``security_activate``: version 1 is read from the view; re-activating the
-  current policy works, a weaker one is refused by pydlms before sending.
+  current policy works, a weaker one is refused by pycosem before sending.
 * ``key_agreement``: always answers object-class-inconsistent. Its handler
   casts the key id it just read to the key data (``GXDLMSSecuritySetup.cs``
   ``InvokeKeyAgreement``), never returns its own signed offer and leaves the
@@ -20,13 +20,13 @@ What the Gurux server (6f263019, behaviour only) does, pinned here:
   (``tests/crypto/test_key_agreement.py``).
 * ``generate_key_pair`` and ``generate_certificate_request`` work, but the
   request's ECDSA signature INTEGERs lack the 00 octet a set high bit needs
-  (not DER) about three times in four; pydlms rejects those and accepts the
+  (not DER) about three times in four; pycosem rejects those and accepts the
   well-formed ones.
 * ``import_certificate`` and ``export_certificate`` (by entity, and by the
   serial and issuer attribute 6 lists) work for a certificate we import.
   The template's own server certificates carry an AuthorityKeyIdentifier
   with an issuer but no serial, which RFC 5280 4.2.1.1 forbids;
-  ``cryptography`` refuses its extensions, so pydlms raises DecodeError.
+  ``cryptography`` refuses its extensions, so pycosem raises DecodeError.
 * ``remove_certificate`` fails for both selector forms (its handler reads a
   fourth element of the three-element entity structure and decodes the
   serial differently from how it lists it).
@@ -42,15 +42,15 @@ import pytest
 
 x509 = pytest.importorskip("cryptography.x509")
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.cosem.model import KeyType
-from pydlms.exceptions import AuthenticationError, DecodeError, SecurityError, ServiceError
-from pydlms.security.hls import Mechanism
+from pycosem.client import DlmsClient
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.cosem.model import KeyType
+from pycosem.exceptions import AuthenticationError, DecodeError, SecurityError, ServiceError
+from pycosem.security.hls import Mechanism
 from tests.docker_ready import wait_listening
 
 pytestmark = pytest.mark.integration
-IMAGE = "pydlms-gurux-sim"
+IMAGE = "pycosem-gurux-sim"
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
 SS = "0.0.43.0.1.255"
@@ -119,7 +119,7 @@ def gurux(tmp_path):
 
 
 def _client(ident, port) -> tuple[DlmsClient, object]:
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
     from tests.integration.gurux_ecdsa import CLIENT_TITLE
 
     security = SecurityContext(
@@ -167,7 +167,7 @@ def test_key_agreement_refused_by_gurux(gurux):
 
 
 def test_certificate_request(gurux):
-    from pydlms.security import ec
+    from pycosem.security import ec
 
     ident, port = gurux
     client, _ = _client(ident, port)
@@ -190,8 +190,8 @@ def test_certificate_request(gurux):
 
 
 def test_import_export_and_remove(gurux):
-    from pydlms.security import ec
-    from pydlms.security.certificates import (
+    from pycosem.security import ec
+    from pycosem.security.certificates import (
         CertificateEntity,
         CertificateSelector,
         CertificateType,
@@ -200,11 +200,11 @@ def test_import_export_and_remove(gurux):
 
     ident, port = gurux
     client, security = _client(ident, port)
-    ours = _cert(ec.generate_private_key(1), b"PYDLMS01", "sign")
+    ours = _cert(ec.generate_private_key(1), b"PYCOSEM1", "sign")
     with client as m:
         m.import_certificate(ours, security_setup=SS)
         by_entity = CertificateSelector.by_entity_type(
-            CertificateEntity.CLIENT, CertificateType.DIGITAL_SIGNATURE, b"PYDLMS01"
+            CertificateEntity.CLIENT, CertificateType.DIGITAL_SIGNATURE, b"PYCOSEM1"
         )
         assert m.export_certificate(by_entity, security_setup=SS).certificate == ours
         entry = next(

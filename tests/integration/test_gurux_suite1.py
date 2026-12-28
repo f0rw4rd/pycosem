@@ -12,14 +12,14 @@ independent implementation:
   APDU - the first independent check of the suite 1/2 KDF.
 * general-signing: Gurux verifies our signature over a glo- APDU.
 
-Gurux defects found on the way (pydlms behaves correctly in each case):
+Gurux defects found on the way (pycosem behaves correctly in each case):
 
 * its ECDSA association ships with an empty object list, so its keys never
   load (patched in the test template);
 * it answers a stale invocation counter with ``<IC> D8 01 06`` (counter
   before the ExceptionResponse tag);
 * it emits general-signing replies without a signature when its own signing
-  mode is unset - pydlms rejects them (asserted below);
+  mode is unset - pycosem rejects them (asserted below);
 * it crashes (NullReference) building a general-ciphering reply to a GET.
 """
 
@@ -31,13 +31,13 @@ import time
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.exceptions import DecodeError
-from pydlms.security.hls import Mechanism
+from pycosem.client import DlmsClient
+from pycosem.exceptions import DecodeError
+from pycosem.security.hls import Mechanism
 from tests.docker_ready import wait_listening
 
 pytestmark = pytest.mark.integration
-IMAGE = "pydlms-gurux-sim"
+IMAGE = "pycosem-gurux-sim"
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
 KEK = bytes.fromhex("31" * 16)  # <Kek> of the Gurux simulator templates
@@ -106,8 +106,8 @@ def suite1(tmp_path_factory):
 
 
 def _client(ident, port, protection=None, key_info=None, **kw) -> DlmsClient:
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.general import KeyInfo
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.general import KeyInfo
     from tests.integration.gurux_ecdsa import CLIENT_TITLE
 
     settings = {
@@ -165,7 +165,7 @@ def test_general_ciphering_key_info_accepted_by_gurux(suite1, key_info):
     """HLS pass 3 travels as general-ciphering with the given key-info; the
     association only completes if Gurux established the same content key
     (for agreed keys: ECDH + KDF interop; wrapped: RFC 3394 under the KEK)."""
-    from pydlms.security.general import KeyInfo
+    from pycosem.security.general import KeyInfo
 
     kind, key_id, scheme = key_info
     ident, port = suite1(ciphered_context=True)

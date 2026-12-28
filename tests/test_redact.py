@@ -1,24 +1,24 @@
-"""Recording redaction (pydlms.redact, ``pydlms redact``)."""
+"""Recording redaction (pycosem.redact, ``pycosem redact``)."""
 
 from __future__ import annotations
 
 import pytest
 
-from pydlms import cli
-from pydlms.apdu.acse import AARE, AARQ
-from pydlms.apdu.tags import Tag
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.debug import FrameRecorder
-from pydlms.exceptions import DecodeError
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.framing import FrameReader, HdlcFrame, control_i, decode_frame, encode_frame
-from pydlms.recording import deframe, parse_recording, session_apdus
-from pydlms.redact import PHYSICAL_PLACEHOLDER, placeholder, redact_recording, redact_records
-from pydlms.security.hls import Mechanism
-from pydlms.simulator import ClientProfile, _parser, example_meter, meter_from_args, serve
-from pydlms.wrapper import decode_wrapper, encode_wrapper
+from pycosem import cli
+from pycosem.apdu.acse import AARE, AARQ
+from pycosem.apdu.tags import Tag
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.debug import FrameRecorder
+from pycosem.exceptions import DecodeError
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.framing import FrameReader, HdlcFrame, control_i, decode_frame, encode_frame
+from pycosem.recording import deframe, parse_recording, session_apdus
+from pycosem.redact import PHYSICAL_PLACEHOLDER, placeholder, redact_recording, redact_records
+from pycosem.security.hls import Mechanism
+from pycosem.simulator import ClientProfile, _parser, example_meter, meter_from_args, serve
+from pycosem.wrapper import decode_wrapper, encode_wrapper
 
 SERIAL = b"PYD0000000001"  # example meter 0.0.96.1.0.255
 LDN = b"PYD1000000000001"  # example meter 0.0.42.0.0.255
@@ -137,7 +137,7 @@ def test_drop_raw_auth_overrides_test_keys():
 
 def test_ciphered_session_titles_and_challenges():
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     sim = _meter(encryption_key=EK, authentication_key=AK)
     sim.clients[1] = ClientProfile(Mechanism.HLS_GMAC, ciphered=True)
@@ -177,7 +177,7 @@ def _replay_and_check(text, result, keys=(), **kw):
         path = f"{tmp}/session.hex"
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(text)
-        # The same construction `pydlms simulate --replay FILE` runs.
+        # The same construction `pycosem simulate --replay FILE` runs.
         replay = meter_from_args(_parser().parse_args(["--replay", path, *keys]))
     server = serve(replay)
     client = DlmsClient.tcp(*server.server_address, timeout=5, **kw)
@@ -243,7 +243,7 @@ def test_block_transfer_value_is_redacted():
 
 
 def sim_obis(text):
-    from pydlms.obis import ObisCode
+    from pycosem.obis import ObisCode
 
     return ObisCode.parse(text)
 

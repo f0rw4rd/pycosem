@@ -1,6 +1,6 @@
 /*
  * Oracle adapter for GuruxDLMS.c (tests/interop/PROTOCOL.md): one request per
- * stdin line, one JSON object per stdout line. Written for the pydlms
+ * stdin line, one JSON object per stdout line. Written for the pycosem
  * harness; links the unmodified library (libgurux_dlms_c.a) and calls only
  * its public decoder dlms_getData() (and dlms_setData() to print date/time
  * values back as octets, since the decoder keeps them as gxtime).

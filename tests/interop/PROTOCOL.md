@@ -19,8 +19,8 @@ adapter. Nothing else may be written to stdout (logs go to stderr).
 | `compact-data <template-hex> <buffer-hex>` | decode a Compact data (IC 62) `compact_buffer` with its `template_description` (`-`: empty) |
 
 A key or system-title argument of `-` means "absent" (so later arguments
-keep their position). pydlms answers `push`/`decrypt` the way its analysis
-tools do (`pydlms decode`, `strict=False`): the given keys decide, not a
+keep their position). pycosem answers `push`/`decrypt` the way its analysis
+tools do (`pycosem decode`, `strict=False`): the given keys decide, not a
 client security policy, and the encryption key doubles as the dedicated and
 the broadcast key.
 
@@ -51,7 +51,7 @@ structure or `"count": n, "of": desc` for an array. `encode-data` returns
 `{"hex": "..."}`.
 
 `apdu`: an object with `"kind"` plus fields; see `tests/interop/model.py`
-(`apdu_json`), which is the reference. Field names are snake_case pydlms
+(`apdu_json`), which is the reference. Field names are snake_case pycosem
 dataclass fields; OBIS as `"a.b.c.d.e.f"`; bytes as lowercase hex; nested
 data as data trees; enums as integers. **An adapter may return any subset of
 fields**: the comparison checks only the keys it returns, plus `kind`.
@@ -61,9 +61,9 @@ fields**: the comparison checks only the keys it returns, plus `kind`.
 `decrypt`: `{"plaintext": hex}`.
 
 `compact-data`: `{"captures": [tree, ...]}`, one structure tree per capture
-found in the buffer (pydlms decodes exactly one capture and rejects
+found in the buffer (pycosem decodes exactly one capture and rejects
 trailing octets).
 
-Comparison (`tests/interop/compare.py`) runs the same input through pydlms
+Comparison (`tests/interop/compare.py`) runs the same input through pycosem
 (`model.py`) and the oracle. Outcomes: `agree`, `disagree`, `both-reject`,
-`only-pydlms-rejects`, `only-oracle-rejects`, `unsupported`.
+`only-pycosem-rejects`, `only-oracle-rejects`, `unsupported`.

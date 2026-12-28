@@ -1,4 +1,4 @@
-"""Provisional delta-value resolution (``pydlms.cosem.delta.resolve_deltas``).
+"""Provisional delta-value resolution (``pycosem.cosem.delta.resolve_deltas``).
 
 PROVISIONAL: the Green Book accumulation rule was not read and no reference
 implementation resolves deltas, so these tests pin the reading documented in
@@ -13,10 +13,10 @@ import copy
 
 import pytest
 
-from pydlms.cosem.data import CompactArray, DlmsData, TypeDescription, decode_data, encode_data
-from pydlms.cosem.delta import resolve_deltas
-from pydlms.cosem.enums import DataType as T
-from pydlms.exceptions import DecodeError
+from pycosem.cosem.data import CompactArray, DlmsData, TypeDescription, decode_data, encode_data
+from pycosem.cosem.delta import resolve_deltas
+from pycosem.cosem.enums import DataType as T
+from pycosem.exceptions import DecodeError
 
 
 def d(tag: T, value: int) -> DlmsData:

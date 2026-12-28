@@ -10,12 +10,12 @@ import time
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.exceptions import DlmsTimeoutError
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.connection import HdlcLink, HdlcParameters
-from pydlms.hdlc.framing import (
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.exceptions import DlmsTimeoutError
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.connection import HdlcLink, HdlcParameters
+from pycosem.hdlc.framing import (
     LLC_RESPONSE,
     FrameReader,
     FrameType,
@@ -23,9 +23,9 @@ from pydlms.hdlc.framing import (
     control_i,
     encode_frame,
 )
-from pydlms.simulator import HdlcServer, _Session, example_meter
-from pydlms.transports.base import LoopbackTransport
-from pydlms.wrapper import WrapperLink, encode_wrapper
+from pycosem.simulator import HdlcServer, _Session, example_meter
+from pycosem.transports.base import LoopbackTransport
+from pycosem.wrapper import WrapperLink, encode_wrapper
 
 PF = 0x10
 TIMEOUT = 0.03

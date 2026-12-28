@@ -1,20 +1,20 @@
 """Wired M-Bus link layer against independent peers (no DLMS in either).
 
-* rscada/libmbus as the M-Bus master talking to pydlms's
-  :class:`~pydlms.simulator.MbusServer` (tests/interop/mbus/master.c): its
+* rscada/libmbus as the M-Bus master talking to pycosem's
+  :class:`~pycosem.simulator.MbusServer` (tests/interop/mbus/master.c): its
   SND_NKE, selection, SND_UD and REQ_UD2 telegrams are built by libmbus,
   our answers pass libmbus's ``mbus_frame_verify`` (start, L, C field set,
   checksum, stop) and its variable data header parser for the idle RSP_UD.
-  The DLMS segments it receives are reassembled and decoded by pydlms.
-* addiva-elektronik/mbus-device as the M-Bus slave for pydlms's
-  :class:`~pydlms.mbus_link.MbusLink`: SND_NKE/E5, REQ_UD2/RSP_UD with
+  The DLMS segments it receives are reassembled and decoded by pycosem.
+* addiva-elektronik/mbus-device as the M-Bus slave for pycosem's
+  :class:`~pycosem.mbus_link.MbusLink`: SND_NKE/E5, REQ_UD2/RSP_UD with
   toggling FCB, selection by secondary address, silence for another
   address. It has no DLMS, so a DLMS SND_UD is not acknowledged.
 
 No open wired M-Bus slave that speaks DLMS exists, so
 these check the link layer only.
 
-Build:  docker build -t pydlms-interop-mbus tests/interop/mbus
+Build:  docker build -t pycosem-interop-mbus tests/interop/mbus
 Run:    pytest -m integration tests/interop/test_mbus_peers.py
 """
 
@@ -26,16 +26,16 @@ import time
 
 import pytest
 
-from pydlms.apdu.acse import AARE
-from pydlms.exceptions import DlmsTimeoutError, TransportError
-from pydlms.mbus_link import MbusLink, _secondary_octets
-from pydlms.simulator import example_meter, serve_mbus
-from pydlms.transports.tcp import TcpTransport
+from pycosem.apdu.acse import AARE
+from pycosem.exceptions import DlmsTimeoutError, TransportError
+from pycosem.mbus_link import MbusLink, _secondary_octets
+from pycosem.simulator import example_meter, serve_mbus
+from pycosem.transports.tcp import TcpTransport
 from tests.interop.oracle import require_image
 
 pytestmark = pytest.mark.integration
 
-IMAGE = "pydlms-interop-mbus"
+IMAGE = "pycosem-interop-mbus"
 AARQ = "601da109060760857405080101be10040e01000000065f1f0400007e1fffff"
 GET = "c001c100030100200700ff0200"  # 1.0.32.7.0.255 attribute 2
 SECONDARY = "12345678" + "9344" + "10" + "07"

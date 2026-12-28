@@ -3,7 +3,7 @@
 Provenance: ``tests/interop/go-dlms/Dockerfile`` (github.com/cB-Sigma/dlms,
 Apache-2.0, commit ``26360a13e5d8f1da0fba1758118adaaa00be2ccf``, tag
 v0.3.0) built with the adapter's third-party associations, run as
-``server``. A pydlms client (``tests/interop/test_go_dlms.py``
+``server``. A pycosem client (``tests/interop/test_go_dlms.py``
 ``_tp_cases``, HLS-ECDSA, protection general-glo) with
 ``AssociationSettings.third_party`` (system title ``TPHEAD01``, cB-Sigma
 forms ``general_aad=WITH_HEADER``, ``signing_form=LENGTH_PREFIXED_CONTENT``)

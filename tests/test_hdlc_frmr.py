@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import DlmsTimeoutError, FrameRejectError, FramingError, ProtocolError
-from pydlms.hdlc.connection import HdlcLink, HdlcState
-from pydlms.hdlc.framing import (
+from pycosem.exceptions import DlmsTimeoutError, FrameRejectError, FramingError, ProtocolError
+from pycosem.hdlc.connection import HdlcLink, HdlcState
+from pycosem.hdlc.framing import (
     PF_BIT,
     FrameReader,
     FrameType,
@@ -19,8 +19,8 @@ from pydlms.hdlc.framing import (
     control_rnr,
     control_rr,
 )
-from pydlms.hdlc.frmr import FRMR_INFO_LEN, FrameReject, FrmrInfoStruct, decode_frmr
-from pydlms.transports.base import LoopbackTransport
+from pycosem.hdlc.frmr import FRMR_INFO_LEN, FrameReject, FrmrInfoStruct, decode_frmr
+from pycosem.transports.base import LoopbackTransport
 from tests.test_hdlc import FakeMeter, make_link
 
 # --- the FRMR information field --------------------------------------------------------

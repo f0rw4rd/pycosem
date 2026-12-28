@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.client import RegisterValue
-from pydlms.cosem.enums import Unit
-from pydlms.cosem.scaler import apply_scaler
+from pycosem.client import RegisterValue
+from pycosem.cosem.enums import Unit
+from pycosem.cosem.scaler import apply_scaler
 
 
 @pytest.mark.parametrize(

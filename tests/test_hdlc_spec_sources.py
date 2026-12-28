@@ -2,7 +2,7 @@
 
 IEC 62056-46 and ISO/IEC 13239 are not public; these tests rebuild the
 same frame elements from documents that are, bit by bit as the documents
-print them, and compare pydlms against them. Sources:
+print them, and compare pycosem against them. Sources:
 
 * X.25: ITU-T Rec. X.25 (10/96), LAPB, an HDLC class of procedures.
   2.3.4.10 Tables 2-12 / 2-13 (FRMR information field), Table 2-8
@@ -18,9 +18,9 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.hdlc import FrameReject
-from pydlms.hdlc.connection import HdlcParameters, parse_parameter_field
-from pydlms.hdlc.framing import (
+from pycosem.hdlc import FrameReject
+from pycosem.hdlc.connection import HdlcParameters, parse_parameter_field
+from pycosem.hdlc.framing import (
     MODULO_128,
     FrameType,
     control_i,

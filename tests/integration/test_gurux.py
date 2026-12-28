@@ -2,12 +2,12 @@
 
 Our AARQs, HLS passes, ciphered APDUs (glo-, suite 0)
 and HDLC/wrapper framing are accepted by a server we did not write, and its
-answers decode and decipher in pydlms. Self-consistent unit tests cannot
+answers decode and decipher in pycosem. Self-consistent unit tests cannot
 catch a shared misreading of the standard; this can.
 
-Needs the ``pydlms-gurux-sim`` image (``docker build -t pydlms-gurux-sim
+Needs the ``pycosem-gurux-sim`` image (``docker build -t pycosem-gurux-sim
 tests/integration/gurux``, see the README there). Each template runs in its
-own container on a random loopback port. Set ``PYDLMS_GURUX_IMAGE`` to use
+own container on a random loopback port. Set ``PYCOSEM_GURUX_IMAGE`` to use
 another tag.
 """
 
@@ -20,18 +20,18 @@ import time
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.cosem.profile import is_timestamp_column
-from pydlms.cosem.scaler import RegisterValue
-from pydlms.cosem.time import CosemDateTime
-from pydlms.exceptions import AssociationError
-from pydlms.security.hls import Mechanism
+from pycosem.client import DlmsClient
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.cosem.profile import is_timestamp_column
+from pycosem.cosem.scaler import RegisterValue
+from pycosem.cosem.time import CosemDateTime
+from pycosem.exceptions import AssociationError
+from pycosem.security.hls import Mechanism
 from tests.docker_ready import wait_listening
 
 pytestmark = pytest.mark.integration
 
-IMAGE = os.environ.get("PYDLMS_GURUX_IMAGE", "pydlms-gurux-sim")
+IMAGE = os.environ.get("PYCOSEM_GURUX_IMAGE", "pycosem-gurux-sim")
 SECRET = b"Gurux"
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
@@ -112,9 +112,9 @@ def gurux():
 
 def _security(ic: int):
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
-    return SecurityContext(EK, AK, client_system_title=b"PYDLMS01", invocation_counter=ic)
+    return SecurityContext(EK, AK, client_system_title=b"PYCOSEM1", invocation_counter=ic)
 
 
 DEFAULT = "GMacWithAuthenticationEncyption.xml"
@@ -157,7 +157,7 @@ def test_public_client_reads(gurux, hdlc):
 )
 def test_authentication_levels(gurux, template, client, mechanism, with_title):
     host, port = gurux.endpoint(template)
-    extra = {"client_system_title": b"PYDLMS01"} if with_title else {}
+    extra = {"client_system_title": b"PYCOSEM1"} if with_title else {}
     with DlmsClient.tcp(
         host, port, client_sap=client, mechanism=mechanism, password=SECRET, timeout=10, **extra
     ) as meter:
@@ -193,7 +193,7 @@ def test_hls_gmac_ciphered_suite0(gurux):
 def test_hls_gmac_in_a_plain_context(gurux):
     """LN-v2-GMac: HLS-GMAC authentication in the LN context *without*
     ciphering. The keys only compute f(StoC)/f(CtoS); xDLMS APDUs travel in
-    clear both ways (pydlms used to glo-cipher them and refuse the clear
+    clear both ways (pycosem used to glo-cipher them and refuse the clear
     answers)."""
     host, port = gurux.endpoint("LN-v2-GMac.xml")
     security = _security(1)
@@ -223,7 +223,7 @@ def test_stale_invocation_counter_is_reported(gurux):
 def test_invocation_counter_discovery_against_gurux(gurux):
     # Own container: after refusing a stale association the Gurux server
     # addresses its next reply to the previous client SAP (server-side state
-    # leak), which pydlms correctly rejects.
+    # leak), which pycosem correctly rejects.
     host, port = gurux.endpoint(DEFAULT, instance="discovery")
     security = _security(0)  # stale on purpose; discovery must fix it
     with DlmsClient.tcp(
@@ -270,8 +270,8 @@ def test_invocation_counter_retry_against_gurux(gurux):
     ],
 )
 def test_small_hdlc_information_fields(gurux, tx, rx, works):
-    from pydlms.exceptions import FrameRejectError
-    from pydlms.hdlc.connection import HdlcParameters
+    from pycosem.exceptions import FrameRejectError
+    from pycosem.hdlc.connection import HdlcParameters
 
     host, port = gurux.endpoint(DEFAULT, "HDLC")
     params = HdlcParameters(max_info_tx=tx, max_info_rx=rx)

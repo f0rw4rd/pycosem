@@ -3,7 +3,7 @@
 [Gurux.DLMS.Simulator.Net](https://github.com/Gurux/Gurux.DLMS.Net/tree/development/Gurux.DLMS.Simulator.Net)
 (GPL-2.0-only) used as a black-box meter for `pytest -m integration`. It is
 built from source in the container and only reached over TCP; none of its
-code or templates are copied into pydlms.
+code or templates are copied into pycosem.
 
 - Source: `https://github.com/Gurux/Gurux.DLMS.Net`, commit
   `6f263019caab62eb038dad7b1fa130edc7097081` (2026-09-22), pinned in the
@@ -18,14 +18,14 @@ code or templates are copied into pydlms.
 ## Build and run
 
 ```bash
-docker build -t pydlms-gurux-sim tests/integration/gurux
+docker build -t pycosem-gurux-sim tests/integration/gurux
 
 # a. LN, no security, TCP/IP wrapper
-docker run -d --rm --name gurux-wrapper -p 127.0.0.1:4061:4060 pydlms-gurux-sim
+docker run -d --rm --name gurux-wrapper -p 127.0.0.1:4061:4060 pycosem-gurux-sim
 # b. LN, HDLC over TCP
-docker run -d --rm --name gurux-hdlc -p 127.0.0.1:4062:4060 -e SIM_IFACE=HDLC pydlms-gurux-sim
+docker run -d --rm --name gurux-hdlc -p 127.0.0.1:4062:4060 -e SIM_IFACE=HDLC pycosem-gurux-sim
 # c. same template, used for the HLS / ciphered associations
-docker run -d --rm --name gurux-hls -p 127.0.0.1:4063:4060 pydlms-gurux-sim
+docker run -d --rm --name gurux-hls -p 127.0.0.1:4063:4060 pycosem-gurux-sim
 ```
 
 Environment variables: `SIM_PORT` (in-container port, default 4060),
@@ -72,7 +72,7 @@ Keys for client 1 (security setup 0.0.43.0.0.255, suite 0, AES-GCM-128):
   (authenticated and encrypted) even though the security setup has no
   policy set.
 
-Objects in the association view of client 16 (values as read by pydlms):
+Objects in the association view of client 16 (values as read by pycosem):
 
 | OBIS | Class | Attribute value |
 |---|---|---|
@@ -93,10 +93,10 @@ and GET on it returns `read-write-denied`.
 `crystal.xml`: client 16 no auth; device name `CRY0000AS0000001`, serial
 0.0.96.1.0.255 `AS0000001`, clock, 0.0.43.1.2..5.255.
 `Templates/LN-v{2,3}-*.xml` are minimal (3 to 8 objects: the logical device
-name 0.0.42.0.0.255, 0.0.43.1.x.255 counters and the association). pydlms
+name 0.0.42.0.0.255, 0.0.43.1.x.255 counters and the association). pycosem
 results are from the run on 2026-10-11:
 
-| Template | Client SAP | Mechanism | pydlms |
+| Template | Client SAP | Mechanism | pycosem |
 |---|---|---|---|
 | LN-v2-Low.xml | 17 | 1 LLS, password `Gurux` | works |
 | LN-v2-High.xml, LN-v3-High.xml | 18 | 2 HLS (manufacturer specific), secret `Gurux` | works (tested via client 18 of the default template) |
@@ -114,7 +114,7 @@ All GMAC templates use the keys and server system title listed above.
 - The RLRE it sends has wrong BER lengths, for example
   `63 11 80 01 00 BE 0F 04 0E 08 00 06 5F 1F 04 00 00 00 10 04 00 00 07`:
   the outer length says 17 but 21 octets follow, and `BE 0F` wraps 16
-  octets. pydlms logs `release failed: BER value of tag 0x00 runs past the
+  octets. pycosem logs `release failed: BER value of tag 0x00 runs past the
   end`; the association is released anyway, with
   `Association.release_status == "failed"` (also in ciphered contexts), so
   `require_verified_release=True` cannot be used against this simulator.

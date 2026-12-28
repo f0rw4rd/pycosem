@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.cosem.interface_classes import (
+from pycosem.cosem.interface_classes import (
     REGISTRY,
     ClassId,
     attribute_index,

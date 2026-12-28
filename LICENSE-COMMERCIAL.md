@@ -1,4 +1,4 @@
-# Commercial License — pydlms
+# Commercial License — pycosem
 
 This software is dual-licensed:
 
@@ -10,14 +10,14 @@ This software is dual-licensed:
 
 A commercial license is required if you want to:
 
-- Embed pydlms in proprietary software or hardware products
-- Distribute pydlms as part of a closed-source application
-- Use pydlms in a product without complying with GPL-3.0 obligations
+- Embed pycosem in proprietary software or hardware products
+- Distribute pycosem as part of a closed-source application
+- Use pycosem in a product without complying with GPL-3.0 obligations
   (source disclosure, copyleft, license notices)
 
 ## What the commercial license provides
 
-- Permission to use, modify, and distribute pydlms in proprietary products
+- Permission to use, modify, and distribute pycosem in proprietary products
 - No requirement to disclose your source code
 - No copyleft obligations
 - Priority support options available

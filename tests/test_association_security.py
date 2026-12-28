@@ -11,13 +11,13 @@ import pytest
 
 pytest.importorskip("cryptography")
 
-from pydlms.apdu import xdlms  # noqa: E402
-from pydlms.apdu.acse import AARE, ApplicationContext  # noqa: E402
-from pydlms.association import Association, AssociationSettings  # noqa: E402
-from pydlms.cosem.data import DlmsData  # noqa: E402
-from pydlms.exceptions import AuthenticationError  # noqa: E402
-from pydlms.security.ciphering import wrap, wrap_general_glo  # noqa: E402
-from pydlms.security.context import SecurityContext  # noqa: E402
+from pycosem.apdu import xdlms  # noqa: E402
+from pycosem.apdu.acse import AARE, ApplicationContext  # noqa: E402
+from pycosem.association import Association, AssociationSettings  # noqa: E402
+from pycosem.cosem.data import DlmsData  # noqa: E402
+from pycosem.exceptions import AuthenticationError  # noqa: E402
+from pycosem.security.ciphering import wrap, wrap_general_glo  # noqa: E402
+from pycosem.security.context import SecurityContext  # noqa: E402
 from tests.test_association import INITIATE_RESPONSE, ScriptedLink  # noqa: E402
 
 EK, AK = bytes(range(16)), bytes(range(16, 32))
@@ -127,8 +127,8 @@ class Reflector(ScriptedLink):
         self.same_title = same_title
 
     def send_apdu(self, apdu):
-        from pydlms.apdu.acse import AARQ
-        from pydlms.cosem.enums import ActionResult
+        from pycosem.apdu.acse import AARQ
+        from pycosem.cosem.enums import ActionResult
 
         self.sent.append(apdu)
         if apdu[0] == 0x60:
@@ -158,9 +158,9 @@ class Reflector(ScriptedLink):
 
 @pytest.mark.parametrize("mechanism", ["HLS", "HLS_MD5", "HLS_SHA1"])
 def test_hls_reflected_challenge_is_refused(mechanism):
-    from pydlms.association import AssociationState
-    from pydlms.exceptions import AssociationError
-    from pydlms.security.hls import Mechanism
+    from pycosem.association import AssociationState
+    from pycosem.exceptions import AssociationError
+    from pycosem.security.hls import Mechanism
 
     link = Reflector()
     assoc = Association(
@@ -174,8 +174,8 @@ def test_hls_reflected_challenge_is_refused(mechanism):
 
 
 def test_hls_sha256_reflected_title_is_refused():
-    from pydlms.exceptions import AssociationError
-    from pydlms.security.hls import Mechanism
+    from pycosem.exceptions import AssociationError
+    from pycosem.security.hls import Mechanism
 
     link = Reflector(same_title=True)
     settings = AssociationSettings(
@@ -188,7 +188,7 @@ def test_hls_sha256_reflected_title_is_refused():
 
 def test_ciphered_aare_with_our_own_title_is_refused():
     """Same title on both sides means the meter's IVs are ours: refused."""
-    from pydlms.exceptions import AssociationError
+    from pycosem.exceptions import AssociationError
 
     own = SecurityContext(EK, AK, client_system_title=CLIENT)
     aare = AARE(
@@ -207,7 +207,7 @@ def test_ciphered_aare_with_our_own_title_is_refused():
 
 def _dedicated_association(initiate_reply):
     """Client under an encryption-only policy proposing a dedicated key."""
-    from pydlms.security.suites import SecurityPolicy
+    from pycosem.security.suites import SecurityPolicy
 
     srv = SecurityContext(
         EK,
@@ -229,13 +229,13 @@ def _dedicated_association(initiate_reply):
 
 
 def _ae(srv):
-    from pydlms.security.suites import SecurityControl
+    from pycosem.security.suites import SecurityControl
 
     return wrap(srv, INITIATE_RESPONSE, sc=SecurityControl.from_byte(0x30))
 
 
 def test_dedicated_key_travels_authenticated_and_encrypted():
-    from pydlms.apdu.acse import AARQ
+    from pycosem.apdu.acse import AARQ
 
     assoc, link = _dedicated_association(_ae)
     assoc.associate()
@@ -250,7 +250,7 @@ def test_dedicated_key_travels_authenticated_and_encrypted():
     ids=["plain", "enc-only"],
 )
 def test_answer_to_a_dedicated_key_must_be_authenticated_and_encrypted(reply):
-    from pydlms.exceptions import SecurityError
+    from pycosem.exceptions import SecurityError
 
     assoc, _ = _dedicated_association(reply)
     with pytest.raises(SecurityError, match="dedicated key"):
@@ -285,7 +285,7 @@ def test_plain_context_exchanges_plain_apdus(protection):
 
 
 def test_ciphered_context_still_requires_protection():
-    from pydlms.exceptions import ProtocolError
+    from pycosem.exceptions import ProtocolError
 
     srv = meter()
     assoc, _ = associate(srv, GET_RESPONSE)
@@ -337,8 +337,8 @@ def test_matching_pin_associates(where):
 
 @pytest.mark.parametrize("where", ["settings", "context"])
 def test_pin_mismatch_raises_before_the_user_information_is_opened(where):
-    from pydlms.association import AssociationState
-    from pydlms.exceptions import AssociationError
+    from pycosem.association import AssociationState
+    from pycosem.exceptions import AssociationError
 
     # A user-information that would fail authentication if it were opened:
     # the mismatch must be reported first, as an AssociationError.
@@ -359,7 +359,7 @@ def test_pin_mismatch_raises_before_the_user_information_is_opened(where):
 
 
 def test_pin_requires_a_responding_ap_title():
-    from pydlms.exceptions import AssociationError
+    from pycosem.exceptions import AssociationError
 
     assoc, _, _ = _pinned(None, expected=SERVER)
     with pytest.raises(AssociationError, match="no responding-AP-title"):
@@ -367,7 +367,7 @@ def test_pin_requires_a_responding_ap_title():
 
 
 def test_rejected_aare_without_title_reports_the_rejection():
-    from pydlms.exceptions import AssociationError
+    from pycosem.exceptions import AssociationError
 
     aare = AARE(ApplicationContext.LN_CIPHERED, 1, 1, 13).to_bytes()
     settings = AssociationSettings(
@@ -388,8 +388,8 @@ def test_unpinned_context_takes_the_title_from_the_aare():
 @pytest.mark.parametrize("mechanism", ["HLS_SHA256", "HLS_GMAC"])
 def test_pin_mismatch_raises_before_hls_pass_3(mechanism):
     """Plain context: f(StoC) must never reach a meter that is not the pinned one."""
-    from pydlms.exceptions import AssociationError
-    from pydlms.security.hls import Mechanism
+    from pycosem.exceptions import AssociationError
+    from pycosem.security.hls import Mechanism
 
     link = Reflector()  # answers with title EVIL0001
     settings = AssociationSettings(
@@ -407,7 +407,7 @@ def test_pin_mismatch_raises_before_hls_pass_3(mechanism):
 
 
 def test_contradicting_pins_are_refused_at_construction():
-    from pydlms.exceptions import SecurityError
+    from pycosem.exceptions import SecurityError
 
     settings = AssociationSettings(
         security=SecurityContext(EK, AK, CLIENT, server_system_title=SERVER),
@@ -418,8 +418,8 @@ def test_contradicting_pins_are_refused_at_construction():
 
 
 def test_pin_contradicting_the_peer_certificate_is_refused_at_construction():
-    from pydlms.exceptions import SecurityError
-    from pydlms.security import ec
+    from pycosem.exceptions import SecurityError
+    from pycosem.security import ec
     from tests.crypto.test_certificates import make_cert
 
     server_key = ec.generate_private_key(1)

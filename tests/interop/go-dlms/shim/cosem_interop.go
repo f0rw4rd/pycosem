@@ -1,6 +1,6 @@
 package cosem
 
-// Added by the pydlms interop image (tests/interop/go-dlms/Dockerfile),
+// Added by the pycosem interop image (tests/interop/go-dlms/Dockerfile),
 // not part of github.com/cB-Sigma/dlms. It only exports unexported
 // functions of this package so the adapter can call the library's own
 // code; it adds no behaviour.

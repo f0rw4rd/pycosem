@@ -1,8 +1,8 @@
 # The conformance test suite of GXDLMSDirector as a black-box tester for the
-# pydlms simulator. GXDLMSDirector is GPL-2.0-only; it is fetched and built
-# here and only reaches pydlms over TCP. No Gurux code is copied into pydlms.
+# pycosem simulator. GXDLMSDirector is GPL-2.0-only; it is fetched and built
+# here and only reaches pycosem over TCP. No Gurux code is copied into pycosem.
 #
-# Build:  docker build -t pydlms-gurux-ctt tests/integration/gurux_ctt
+# Build:  docker build -t pycosem-gurux-ctt tests/integration/gurux_ctt
 # Run:    see README.md next to this file.
 
 FROM mono:6.12

@@ -1,4 +1,4 @@
-"""APDU <-> XML (pydlms.apduxml): lossless round trips, deciphering, redaction."""
+"""APDU <-> XML (pycosem.apduxml): lossless round trips, deciphering, redaction."""
 
 from __future__ import annotations
 
@@ -6,26 +6,26 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from pydlms.apdu import sn, xdlms
-from pydlms.apdu.acse import AARE, AARQ, RLRE, RLRQ, ApplicationContext
-from pydlms.apdu.gbt import GbtBlock, encode_gbt
-from pydlms.apduxml import (
+from pycosem.apdu import sn, xdlms
+from pycosem.apdu.acse import AARE, AARQ, RLRE, RLRQ, ApplicationContext
+from pycosem.apdu.gbt import GbtBlock, encode_gbt
+from pycosem.apduxml import (
     XmlWriter,
     apdu_to_xml,
     session_to_xml,
     xml_to_apdu,
     xml_to_session,
 )
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import CompactArray, DlmsData, TypeDescription
-from pydlms.cosem.enums import ActionResult, DataAccessResult, DataType
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.debug import FrameRecorder
-from pydlms.exceptions import DecodeError
-from pydlms.obis import ObisCode
-from pydlms.recording import deframe, session_apdus
-from pydlms.security.hls import Mechanism
-from pydlms.simulator import ClientProfile, example_meter, serve
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import CompactArray, DlmsData, TypeDescription
+from pycosem.cosem.enums import ActionResult, DataAccessResult, DataType
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.debug import FrameRecorder
+from pycosem.exceptions import DecodeError
+from pycosem.obis import ObisCode
+from pycosem.recording import deframe, session_apdus
+from pycosem.security.hls import Mechanism
+from pycosem.simulator import ClientProfile, example_meter, serve
 from tests.meter_fixtures import all_names, load
 
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
@@ -216,11 +216,11 @@ _LATER = [
 
 
 @pytest.mark.parametrize("obj", _LATER, ids=lambda o: type(o).__name__)
-@pytest.mark.parametrize("dialect", ["pydlms", "gurux"])
+@pytest.mark.parametrize("dialect", ["pycosem", "gurux"])
 def test_later_apdus_round_trip_exactly(obj, dialect):
     apdu = obj.to_bytes()
     text = apdu_to_xml(apdu, dialect=dialect)
-    if dialect == "pydlms":
+    if dialect == "pycosem":
         assert _root(text).tag == type(obj).__name__
     assert xml_to_apdu(text) == apdu
 
@@ -277,7 +277,7 @@ def test_unknown_and_lossy_apdus_fall_back_to_raw():
     assert xml_to_apdu(apdu_to_xml(lossy)) == lossy
 
 
-@pytest.mark.parametrize("dialect", ["pydlms", "gurux"])
+@pytest.mark.parametrize("dialect", ["pycosem", "gurux"])
 @pytest.mark.parametrize(
     "raw",
     [
@@ -333,16 +333,18 @@ def test_hls_pass_3_and_4_are_redacted():
 def test_session_document_round_trips():
     text = session_to_xml(_SESSION)
     root = _root(text)
-    assert root.tag == "pydlms-session" and root.get("version") == "1"
+    assert root.tag == "pycosem-session" and root.get("version") == "1"
     assert [a.get("direction") for a in root] == [d for d, _ in _SESSION]
     assert xml_to_session(text) == _SESSION
+    # 0.1.0, under its old name, wrote this root element.
+    assert xml_to_session(text.replace("pycosem-session", "pydlms-session")) == _SESSION
     # A bare APDU element is a one-record session.
     assert xml_to_session(apdu_to_xml(_SESSION[1][1])) == [(None, _SESSION[1][1])]
 
 
 def test_ciphered_session_deciphers_both_directions():
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     sim = _service_meter(encryption_key=EK, authentication_key=AK)
     sim.clients[1] = ClientProfile(Mechanism.HLS_GMAC, ciphered=True)
@@ -384,7 +386,7 @@ def test_malformed_xml_is_a_decode_error():
             "<value><bogus value='1'/></value></SetRequestNormal>"
         )
     with pytest.raises(DecodeError):
-        xml_to_session("<pydlms-session><apdu /></pydlms-session>")
+        xml_to_session("<pycosem-session><apdu /></pycosem-session>")
 
 
 @pytest.mark.parametrize("name", all_names())
@@ -423,12 +425,12 @@ def test_documented_example_is_the_exact_output():
     assert xml_to_apdu(expected) == apdu
 
 
-@pytest.mark.parametrize("dialect", ["pydlms", "gurux"])
+@pytest.mark.parametrize("dialect", ["pycosem", "gurux"])
 def test_dont_care_data_round_trips(dialect):
     # GET-Response-Normal carrying structure { dont-care, unsigned 5 }.
     apdu = bytes.fromhex("c401c1000202ff1105")
     text = apdu_to_xml(apdu, dialect=dialect)
-    if dialect == "pydlms":
+    if dialect == "pycosem":
         assert "<dont-care" in text
     else:  # Gurux has no element for dont-care
         assert _root(text).tag == "Raw"

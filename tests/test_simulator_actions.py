@@ -1,6 +1,6 @@
 """Simulator method handlers that answer an ACTION with a non-success result.
 
-Handlers raise :class:`pydlms.simulator.ActionFailure`; the meter answers
+Handlers raise :class:`pycosem.simulator.ActionFailure`; the meter answers
 with that Action-Result (LN) or the data-access-result of the same code
 (SN READ on the method address). Image transfer (IC 18) and the security
 setup methods need this to model a meter that refuses or defers a method.
@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.enums import ActionResult, DataAccessResult
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import ServiceError
-from pydlms.simulator import ActionFailure, example_meter, serve
+from pycosem.client import DlmsClient
+from pycosem.cosem.enums import ActionResult, DataAccessResult
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import ServiceError
+from pycosem.simulator import ActionFailure, example_meter, serve
 
 
 @pytest.fixture
@@ -34,9 +34,7 @@ def _refuse(result):
     return handler
 
 
-@pytest.mark.parametrize(
-    "result", [ActionResult.TEMPORARY_FAILURE, ActionResult.READ_WRITE_DENIED]
-)
+@pytest.mark.parametrize("result", [ActionResult.TEMPORARY_FAILURE, ActionResult.READ_WRITE_DENIED])
 def test_ln_action_returns_the_handler_result(meter, result):
     meter.add_method(ClassId.DISCONNECT_CONTROL, "0.0.96.3.10.255", 2, _refuse(result))
     with DlmsClient.tcp(*meter.address, timeout=3) as client:

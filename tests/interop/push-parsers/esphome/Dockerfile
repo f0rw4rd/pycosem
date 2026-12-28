@@ -4,7 +4,7 @@
 # commit our vendored captures in tests/fixtures/dlms_parser/ come from.
 # AES-GCM through the library's own mbedTLS backend (Debian libmbedtls-dev).
 #
-# Build: docker build -t pydlms-interop-esphome tests/interop/push-parsers/esphome
+# Build: docker build -t pycosem-interop-esphome tests/interop/push-parsers/esphome
 FROM debian:trixie-slim AS build
 ARG DLMS_PARSER_COMMIT=a80697723e9c52887e9cfdcb2729821dc47cc619
 RUN apt-get update \

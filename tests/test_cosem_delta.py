@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms import apduxml
-from pydlms.cosem.data import CompactArray, DlmsData, TypeDescription, decode_data, encode_data
-from pydlms.cosem.enums import DataType as T
-from pydlms.cosem.types import Integer
-from pydlms.exceptions import DecodeError
+from pycosem import apduxml
+from pycosem.cosem.data import CompactArray, DlmsData, TypeDescription, decode_data, encode_data
+from pycosem.cosem.enums import DataType as T
+from pycosem.cosem.types import Integer
+from pycosem.exceptions import DecodeError
 
 # tag, name, width, signed
 DELTAS = [

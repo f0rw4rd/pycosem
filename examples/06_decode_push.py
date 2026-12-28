@@ -12,9 +12,9 @@ import os
 import sys
 from pathlib import Path
 
-from pydlms import PushDecoder, SecurityContext
-from pydlms.profiles import get_profile
-from pydlms.security.suites import SecurityPolicy
+from pycosem import PushDecoder, SecurityContext
+from pycosem.profiles import get_profile
+from pycosem.security.suites import SecurityPolicy
 
 DUMPS = Path(__file__).resolve().parent.parent / "tests/fixtures/dlms_parser/dumps"
 

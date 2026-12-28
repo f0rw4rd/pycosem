@@ -14,17 +14,17 @@ Sources and legal basis:
   9.8 (SNRM/UA negotiation), 10.3.3 Table 10.3 (HLS GMAC example), 12
   Table 12.1 (HDLC trace).
 
-The values below are typed from the printed text, not from pydlms.
+The values below are typed from the printed text, not from pycosem.
 """
 
 from __future__ import annotations
 
 import pytest
 
-from pydlms.cosem.access import AttributeAccessMode, MethodAccessMode
-from pydlms.hdlc.address import HdlcAddress, decode_address, encode_address
-from pydlms.hdlc.connection import HdlcParameters, parameter_field, parse_parameter_field
-from pydlms.hdlc.framing import FrameType, decode_frame
+from pycosem.cosem.access import AttributeAccessMode, MethodAccessMode
+from pycosem.hdlc.address import HdlcAddress, decode_address, encode_address
+from pycosem.hdlc.connection import HdlcParameters, parameter_field, parse_parameter_field
+from pycosem.hdlc.framing import FrameType, decode_frame
 from tests.test_transports import LGZ_ACK, LGZ_IDENT, _optical
 
 # --- SPODES 7.4.12: Association LN (IC 15 version 1) access rights ---------------------
@@ -95,7 +95,7 @@ def test_default_parameter_field_of_spodes_9_8_decodes_to_the_defaults():
 def test_parameter_field_with_four_octet_windows_matches_spodes_table_12_1():
     """The UA of SPODES Table 12.1 carries the windows on four octets each
     (``07 04 00000001 08 04 00000001``): every parameter has its own length,
-    and pydlms builds the same field for the defaults."""
+    and pycosem builds the same field for the defaults."""
     field = bytes.fromhex("818012050180060180070400000001080400000001")
     assert parse_parameter_field(field)[0] == HdlcParameters()
     assert parameter_field(HdlcParameters()) == field
@@ -141,7 +141,7 @@ def test_mode_e_confirmation_of_green_book_ed5_figure_17(monkeypatch):
     9600 Bd 8N1 as ``06H B2H 35H B2H 8DH 0AH``: ``ACK 2 5 2 CR LF`` with the
     even parity bit kept in bit 7 (GB8 6.2: "the same structure as the
     acknowledgement/option select message ... still with parity (7E1)")."""
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
     t = _optical({b"/?!\r\n": LGZ_IDENT, LGZ_ACK: bytes.fromhex("06B235B28D0A")})
     t.sign_on()
     assert t._serial.rx == b""
@@ -155,7 +155,7 @@ def test_hls_gmac_example_of_spodes_table_10_3():
     """Same values as the Green Book example in ``tests/crypto/vectors.py``;
     SPODES prints them independently, step by step."""
     pytest.importorskip("cryptography")
-    from pydlms.security.hls import hls_gmac
+    from pycosem.security.hls import hls_gmac
 
     ek = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
     ak = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")

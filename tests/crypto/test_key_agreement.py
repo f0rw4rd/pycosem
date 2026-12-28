@@ -3,7 +3,7 @@
 Known answer: IEC 62056-5-3:2023 annex I.1 / Table I.1 via cB-Sigma 26360a1
 (``vectors.I1_*``): both signed offers verify (the client's only with the
 key_id in front), Z and the global unicast key reproduce, and the ACTION
-request pydlms builds is the annex's byte for byte with the table
+request pycosem builds is the annex's byte for byte with the table
 signature in it. End to end, ``DlmsClient.agree_keys`` with the annex's
 ephemeral key against a simulator answering with the annex's response
 returns the annex's key.
@@ -17,13 +17,13 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import AuthenticationError, DecodeError, KeyMissingError, SecurityError
-from pydlms.obis import ObisCode
-from pydlms.security import ec, keyagreement
-from pydlms.security.keywrap import KeyId
+from pycosem.apdu import xdlms
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import AuthenticationError, DecodeError, KeyMissingError, SecurityError
+from pycosem.obis import ObisCode
+from pycosem.security import ec, keyagreement
+from pycosem.security.keywrap import KeyId
 from tests.crypto import vectors as v
 
 SUITE = 1
@@ -239,9 +239,9 @@ def test_algorithm_ids_follow_table_8():
 
 @pytest.fixture
 def annex_meter():
-    from pydlms.security.hls import Mechanism
-    from pydlms.security.suites import SecuritySuite
-    from pydlms.simulator import ClientProfile, example_meter, serve
+    from pycosem.security.hls import Mechanism
+    from pycosem.security.suites import SecuritySuite
+    from pycosem.simulator import ClientProfile, example_meter, serve
 
     sim = example_meter(encryption_key=EK, authentication_key=AK, system_title=v.I1_SERVER_TITLE)
     sim.clients[16] = ClientProfile(Mechanism.NONE, ciphered=True)
@@ -266,7 +266,7 @@ def annex_meter():
 
 
 def _context(**kw):
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     settings = {
         "client_system_title": v.I1_CLIENT_TITLE,
@@ -279,17 +279,17 @@ def _context(**kw):
 
 
 def _client(meter, security):
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     host, port = meter.address
     return DlmsClient.tcp(host, port, timeout=3, security=security)
 
 
 def test_agree_keys_reproduces_the_annex_key(annex_meter, monkeypatch, caplog):
-    from pydlms.debug import TRACE
+    from pycosem.debug import TRACE
 
     monkeypatch.setattr(keyagreement, "_generate_ephemeral", lambda suite: CLIENT_EPH)
-    caplog.set_level(TRACE, logger="pydlms")
+    caplog.set_level(TRACE, logger="pycosem")
     security = _context()
     with _client(annex_meter, security) as meter:
         keys = meter.agree_keys([KeyId.GLOBAL_UNICAST_ENCRYPTION])

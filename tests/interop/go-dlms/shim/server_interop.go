@@ -1,6 +1,6 @@
 package server
 
-// Added by the pydlms interop image (tests/interop/go-dlms/Dockerfile),
+// Added by the pycosem interop image (tests/interop/go-dlms/Dockerfile),
 // not part of github.com/cB-Sigma/dlms. It only exports the server's own
 // AARQ and InitiateRequest parsers (aa.go), its configuration check and
 // its per-client session handler (session.go, transport.go) for the

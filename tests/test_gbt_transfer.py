@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.gbt import (
+from pycosem.apdu.gbt import (
     GbtApdu,
     GbtBlock,
     GbtHeader,
@@ -25,7 +25,7 @@ from pydlms.apdu.gbt import (
     gbt_overhead,
     split_gbt,
 )
-from pydlms.exceptions import DecodeError, ProtocolError
+from pycosem.exceptions import DecodeError, ProtocolError
 
 
 def blk(raw: bytes) -> GbtBlock:

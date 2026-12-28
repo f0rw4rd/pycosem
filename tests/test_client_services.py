@@ -12,15 +12,15 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.tags import Tag
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import ActionResult, DataAccessResult
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import DecodeError
-from pydlms.security.suites import SecuritySuite
-from pydlms.simulator import ClientProfile, example_meter, serve
+from pycosem.apdu import xdlms
+from pycosem.apdu.tags import Tag
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import ActionResult, DataAccessResult
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import DecodeError
+from pycosem.security.suites import SecuritySuite
+from pycosem.simulator import ClientProfile, example_meter, serve
 
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
 AK = bytes.fromhex("D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF")
@@ -177,8 +177,8 @@ def test_action_return_data_in_pblocks(meter):
 
 
 def test_action_pblock_out_of_sequence_rejected():
-    from pydlms.association import Association, AssociationSettings
-    from pydlms.exceptions import ProtocolError
+    from pycosem.association import Association, AssociationSettings
+    from pycosem.exceptions import ProtocolError
 
     class _Stub:
         def request(self, apdu):
@@ -208,9 +208,9 @@ def test_action_pblock_out_of_sequence_rejected():
 )
 def test_every_protection_mode_round_trips(meter, protection):
     pytest.importorskip("cryptography")
-    from pydlms.security import ec
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.hls import Mechanism
+    from pycosem.security import ec
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.hls import Mechanism
 
     client_key = ec.generate_private_key(1)
     server_key = ec.generate_private_key(1)
@@ -246,11 +246,11 @@ def test_every_protection_mode_round_trips(meter, protection):
 
 def test_transfer_keys_wraps_under_the_master_key(meter, caplog):
     pytest.importorskip("cryptography")
-    from pydlms.debug import TRACE
-    from pydlms.exceptions import KeyMissingError
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.hls import Mechanism
-    from pydlms.security.keywrap import KeyId, unwrap_key
+    from pycosem.debug import TRACE
+    from pycosem.exceptions import KeyMissingError
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.hls import Mechanism
+    from pycosem.security.keywrap import KeyId, unwrap_key
 
     kek = bytes.fromhex("000102030405060708090A0B0C0D0E0F")[::-1]
     new_ek = bytes(range(0x40, 0x50))
@@ -266,7 +266,7 @@ def test_transfer_keys_wraps_under_the_master_key(meter, caplog):
     meter.add_method(ClassId.SECURITY_SETUP, "0.0.43.0.0.255", 2, key_transfer)
     meter.clients[16] = ClientProfile(Mechanism.NONE, ciphered=True)
     security = SecurityContext(EK, AK, client_system_title=CLIENT_TITLE, master_key=kek)
-    caplog.set_level(TRACE, logger="pydlms")
+    caplog.set_level(TRACE, logger="pycosem")
     with client(meter, security=security) as m:
         m.transfer_keys({KeyId.GLOBAL_UNICAST_ENCRYPTION: new_ek, KeyId.AUTHENTICATION: new_ak})
         with pytest.raises(ValueError, match="octets"):
@@ -295,10 +295,10 @@ def test_general_ciphering_key_info_forms(meter, kind, scheme):
     unified model carries a fresh transaction-id (its only per-APDU input
     to the KDF; Gurux also needs one, see test_gurux_suite1.py)."""
     pytest.importorskip("cryptography")
-    from pydlms.security import ec
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.general import KeyInfo
-    from pydlms.security.hls import Mechanism
+    from pycosem.security import ec
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.general import KeyInfo
+    from pycosem.security.hls import Mechanism
 
     kek = bytes(range(16))
     client_sign, server_sign = ec.generate_private_key(1), ec.generate_private_key(1)
@@ -343,10 +343,10 @@ def test_general_ciphering_key_info_forms(meter, kind, scheme):
 @pytest.mark.parametrize("matching", [True, False], ids=["same-title", "other-title"])
 def test_peer_certificate_title_must_match_aare(meter, matching):
     pytest.importorskip("cryptography")
-    from pydlms.exceptions import AssociationError
-    from pydlms.security import ec
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.hls import Mechanism
+    from pycosem.exceptions import AssociationError
+    from pycosem.security import ec
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.hls import Mechanism
     from tests.crypto.test_certificates import make_cert
 
     server_key = ec.generate_private_key(1)
@@ -378,9 +378,9 @@ def test_peer_certificate_title_must_match_aare(meter, matching):
 def test_get_datablock_transfer_is_capped():
     """REVIEW F7: GET datablocks from an untrusted meter are bounded by
     AssociationSettings.max_block_transfer_size."""
-    from pydlms.association import AssociationSettings
-    from pydlms.client import DlmsClient
-    from pydlms.exceptions import ProtocolError
+    from pycosem.association import AssociationSettings
+    from pycosem.client import DlmsClient
+    from pycosem.exceptions import ProtocolError
     from tests.test_association import AARE_OK, ScriptedLink
 
     def block(number, last):
@@ -412,7 +412,7 @@ def test_get_datablock_transfer_is_capped():
     ],
 )
 def test_malformed_ln_object_list_entry_is_a_decode_error(item):
-    from pydlms.client import _ln_entry
+    from pycosem.client import _ln_entry
 
     with pytest.raises(DecodeError):
         _ln_entry(item)
@@ -428,14 +428,14 @@ def test_malformed_ln_object_list_entry_is_a_decode_error(item):
     ],
 )
 def test_malformed_sn_object_list_entry_is_a_decode_error(item):
-    from pydlms.client import _sn_entry
+    from pycosem.client import _sn_entry
 
     with pytest.raises(DecodeError):
         _sn_entry(item)
 
 
 def test_malformed_capture_object_is_a_decode_error():
-    from pydlms.client import _capture_object
+    from pycosem.client import _capture_object
 
     with pytest.raises(DecodeError):
         _capture_object(DlmsData.structure([DlmsData.uint16(3), DlmsData.octet_string(bytes(6))]))

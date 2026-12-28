@@ -9,7 +9,7 @@ Files are copied **byte-identical** and must stay that way:
 - `dumps/*.log`, `dumps/*.key`, `dumps/*.gak`: raw meter captures and the
   throwaway keys published with them (`tests/dumps/` upstream).
 - `expected/*.h`: upstream's expected decoded values for each capture
-  (`tests/expected/` upstream). pydlms parses the C arrays and maps out of
+  (`tests/expected/` upstream). pycosem parses the C arrays and maps out of
   these headers in `tests/meter_fixtures.py`; no upstream code is used.
 
 Known upstream quirk: the second M-Bus segment of `mbus_kaifa_ma309m` carries
@@ -19,7 +19,7 @@ element 8). Tests assert only on that part.
 
 Second upstream quirk: `hdlc_landis_gyr_zmf100` has `06 09` where the OBIS
 octet-string header `09 06` belongs for three current registers, and its FCS
-does not verify. pydlms decodes the 7 intact leading objects (with checksum
+does not verify. pycosem decodes the 7 intact leading objects (with checksum
 verification explicitly disabled) and flags the push incomplete.
 
 `dumps/mbus_kmswest.log` has no `expected/*.h` and no `.key` upstream: it is
@@ -28,7 +28,7 @@ a single M-Bus frame carrying general-glo-ciphering with security control
 be deciphered (upstream's own decoded log ends at "No key provided").
 `tests/meters/test_meter_dumps.py::test_kmswest_is_ciphered_without_key`
 pins the readable header (system title, SC, invocation counter 21535,
-72-octet ciphertext) and the exact errors pydlms raises without a key and
+72-octet ciphertext) and the exact errors pycosem raises without a key and
 with a wrong one.
 
 `dumps/raw_sagecom_xt211.log` is upstream's file name for the capture whose

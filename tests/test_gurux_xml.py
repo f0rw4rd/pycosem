@@ -1,4 +1,4 @@
-"""Gurux translator XML dialect (pydlms.gurux_xml) against frozen GXDLMSTranslator output.
+"""Gurux translator XML dialect (pycosem.gurux_xml) against frozen GXDLMSTranslator output.
 
 ``tests/fixtures/gurux_xml/translator.json`` holds, for every APDU of
 ``tests/gurux_xml_corpus.py``, what ``GXDLMSTranslator.PduToXml`` printed (or
@@ -15,13 +15,13 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.acse import AARQ, ApplicationContext
-from pydlms.apduxml import apdu_to_xml, session_to_xml, xml_to_apdu, xml_to_session
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataType
-from pydlms.exceptions import DecodeError
-from pydlms.gurux_xml import (
+from pycosem.apdu import xdlms
+from pycosem.apdu.acse import AARQ, ApplicationContext
+from pycosem.apduxml import apdu_to_xml, session_to_xml, xml_to_apdu, xml_to_session
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataType
+from pycosem.exceptions import DecodeError
+from pycosem.gurux_xml import (
     GuruxXmlWriter,
     apdu_to_gurux_xml,
     data_element,
@@ -31,13 +31,13 @@ from pydlms.gurux_xml import (
     is_gurux_element,
     to_text,
 )
-from pydlms.obis import ObisCode
+from pycosem.obis import ObisCode
 from tests.gurux_xml_corpus import AK, EK, FIXTURE
 
 ROWS = json.loads(FIXTURE.read_text(encoding="utf-8"))
 TRANSLATED = [row for row in ROWS if "xml" in row]
 
-#: APDUs the dialect cannot hold exactly; pydlms writes <Raw> (bytes kept).
+#: APDUs the dialect cannot hold exactly; pycosem writes <Raw> (bytes kept).
 RAW = {
     "session-15-TX": "visible-string with a NUL (not representable in XML)",
     "hand-03-GetResponseNormal": "visible-string with a NUL",
@@ -47,19 +47,19 @@ RAW = {
     # Gurux numbers ServiceError sequentially and calls [8] "task"; in the
     # Green Book [8] is unused and task is [9].
     **{f"cse-8-{v}": "ServiceError choice [8] is not defined" for v in range(8)},
-    "capture-hdlc_landis_gyr_zmf100-0": "vendor push body pydlms does not decode",
-    "capture-raw_egd_example-0": "vendor push body pydlms does not decode",
-    "capture-raw_sagemcom_xt211-0": "vendor push body pydlms does not decode",
+    "capture-hdlc_landis_gyr_zmf100-0": "vendor push body pycosem does not decode",
+    "capture-raw_egd_example-0": "vendor push body pycosem does not decode",
+    "capture-raw_sagemcom_xt211-0": "vendor push body pycosem does not decode",
     "sn-read-block-number": "ReadResponse block-number [3]: Gurux has no form (it raises)",
     "sn-write-block-number": "WriteResponse block-number [2]: Gurux reads it as Ok",
     "set-list-first-datablock": "SET choice 5: Gurux prints UNKNOWN(49413) and the invoke-id",
     "action-list-first-pblock": "ACTION choice 5: Gurux prints only the invoke-id",
     "set-response-last-list-truncated": "truncated APDU: strict decoding rejects it",
 }
-#: Where pydlms's element differs from Gurux's (comments aside), and why.
+#: Where pycosem's element differs from Gurux's (comments aside), and why.
 DIFFERS = {
     **dict.fromkeys(RAW, "Raw: see RAW"),
-    "hand-07-GetResponseWithList": "Gurux drops error results; pydlms writes DataAccessError",
+    "hand-07-GetResponseWithList": "Gurux drops error results; pycosem writes DataAccessError",
     "get-list-error": "Gurux drops error results",
     "hand-09-SetRequestWithFirstDatablock": "Gurux repeats the descriptor and adds <Value>",
     "hand-19-ActionRequestWithList": "Gurux prints an empty list",
@@ -174,8 +174,8 @@ def test_known_lists_name_corpus_entries():
 
 
 def test_where_gurux_round_trips_its_own_xml_ours_encodes_identically():
-    # Gurux can only reread what it encodes; there pydlms's text must be its text,
-    # so Gurux reads pydlms's XML exactly as it reads its own.
+    # Gurux can only reread what it encodes; there pycosem's text must be its text,
+    # so Gurux reads pycosem's XML exactly as it reads its own.
     for row in TRANSLATED:
         if row.get("self_round_trip") and row["name"] not in DIFFERS:
             ours = to_text(
@@ -226,10 +226,10 @@ def test_editing_a_value_changes_the_encoding():
 
 def test_dialect_detection():
     initiate = xdlms.InitiateRequest(xdlms.Conformance.default_ln(), 512).to_bytes()
-    pydlms_el = ET.fromstring(apdu_to_xml(initiate))  # noqa: S314 - our own output
+    pycosem_el = ET.fromstring(apdu_to_xml(initiate))  # noqa: S314 - our own output
     gurux_el = ET.fromstring(apdu_to_gurux_xml(initiate))  # noqa: S314
-    assert pydlms_el.tag == gurux_el.tag == "InitiateRequest"
-    assert not is_gurux_element(pydlms_el) and is_gurux_element(gurux_el)
+    assert pycosem_el.tag == gurux_el.tag == "InitiateRequest"
+    assert not is_gurux_element(pycosem_el) and is_gurux_element(gurux_el)
     assert xml_to_apdu(apdu_to_xml(initiate)) == xml_to_apdu(apdu_to_gurux_xml(initiate))
 
 
@@ -256,7 +256,7 @@ def test_session_round_trips_in_the_gurux_dialect():
     from tests.test_apduxml import _SESSION
 
     text = session_to_xml(_SESSION, dialect="gurux")
-    assert text.startswith('<pydlms-session version="1" dialect="gurux">')
+    assert text.startswith('<pycosem-session version="1" dialect="gurux">')
     assert xml_to_session(text) == [(d, a) for d, a in _SESSION]
 
 
@@ -278,7 +278,7 @@ def test_secrets_are_redacted_unless_asked_for():
 
 
 def test_hls_pass_3_and_4_are_redacted():
-    from pydlms.apduxml import _HLS_METHOD
+    from pycosem.apduxml import _HLS_METHOD
 
     class_id, obis, method_id = _HLS_METHOD
     request = xdlms.ActionRequestNormal(
@@ -297,8 +297,8 @@ def test_hls_pass_3_and_4_are_redacted():
 
 def test_ciphered_apdus_keep_the_ciphertext_and_show_the_plaintext_as_a_comment():
     pytest.importorskip("cryptography")
-    from pydlms.security import ciphering
-    from pydlms.security.context import SecurityContext
+    from pycosem.security import ciphering
+    from pycosem.security.context import SecurityContext
 
     plain = xdlms.GetRequestNormal(0xC1, xdlms.AttributeDescriptor(3, ENERGY, 2)).to_bytes()
     apdu = ciphering.wrap(SecurityContext(EK, AK, client_system_title=b"ABCDEFGH"), plain)

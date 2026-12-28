@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.cli import build_client, build_parser, main, parse_endpoint
-from pydlms.mbus_link import MbusLink
-from pydlms.simulator import example_meter, serve_mbus
-from pydlms.transports.serial import SerialTransport
-from pydlms.transports.tcp import TcpTransport
+from pycosem.cli import build_client, build_parser, main, parse_endpoint
+from pycosem.mbus_link import MbusLink
+from pycosem.simulator import example_meter, serve_mbus
+from pycosem.transports.serial import SerialTransport
+from pycosem.transports.tcp import TcpTransport
 
 
 def client(*argv: str):
@@ -109,8 +109,8 @@ def test_record_and_decode_mbus_session(tmp_path, capsys):
 
 
 def test_explain_names_link_telegrams():
-    from pydlms.explain import detect_framing, explain
-    from pydlms.mbus_link import control_name, encode_long_frame, starts_with_mbus_telegram
+    from pycosem.explain import detect_framing, explain
+    from pycosem.mbus_link import control_name, encode_long_frame, starts_with_mbus_telegram
 
     assert detect_framing(b"\xe5") == "mbus"
     assert detect_framing(bytes.fromhex("107BFD7816")) == "mbus"

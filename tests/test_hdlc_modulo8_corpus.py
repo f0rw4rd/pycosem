@@ -15,9 +15,9 @@ from __future__ import annotations
 import hashlib
 import itertools
 
-from pydlms.hdlc.address import HdlcAddress
-from pydlms.hdlc.connection import HdlcLink, HdlcParameters, parameter_field
-from pydlms.hdlc.framing import (
+from pycosem.hdlc.address import HdlcAddress
+from pycosem.hdlc.connection import HdlcLink, HdlcParameters, parameter_field
+from pycosem.hdlc.framing import (
     PF_BIT,
     FrameType,
     HdlcFrame,
@@ -27,9 +27,9 @@ from pydlms.hdlc.framing import (
     decode_frame,
     encode_frame,
 )
-from pydlms.hdlc.frmr import FrameReject
-from pydlms.simulator import HdlcServer, example_meter
-from pydlms.transports.base import LoopbackTransport
+from pycosem.hdlc.frmr import FrameReject
+from pycosem.simulator import HdlcServer, example_meter
+from pycosem.transports.base import LoopbackTransport
 
 FRAME_DIGEST = "04c966daaef90993ee61dd042b3f0d82edab2da4d1aadcedf5f1303896968897"
 TRANSCRIPT_DIGEST = "d0432a893fbb81d31c14e90f5b1d0b20696b8207a0fbcc5b27202afcb1285bfa"

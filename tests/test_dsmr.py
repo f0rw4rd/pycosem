@@ -6,8 +6,8 @@ import datetime as dt
 
 import pytest
 
-from pydlms.exceptions import ChecksumError, DecodeError
-from pydlms.profiles.dsmr import crc16_arc, decrypt_frame, parse_telegram
+from pycosem.exceptions import ChecksumError, DecodeError
+from pycosem.profiles.dsmr import crc16_arc, decrypt_frame, parse_telegram
 
 BODY = (
     "/ISK5\\2M550T-1012\r\n"
@@ -69,8 +69,8 @@ def test_malformed(raw):
 
 def test_smarty_encrypted_frame():
     pytest.importorskip("cryptography")
-    from pydlms.security.ciphering import wrap_general_glo
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.ciphering import wrap_general_glo
+    from pycosem.security.context import SecurityContext
 
     ek, ak = bytes(range(16)), bytes(range(16, 32))
     meter = SecurityContext(ek, ak, client_system_title=b"SAG12345")

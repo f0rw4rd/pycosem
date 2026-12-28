@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.exceptions import ChecksumError, DlmsTimeoutError, FramingError, ProtocolError
-from pydlms.transports.serial import (
+from pycosem.exceptions import ChecksumError, DlmsTimeoutError, FramingError, ProtocolError
+from pycosem.transports.serial import (
     DataMessage,
     OpticalTransport,
     ReadoutDataSet,
@@ -126,7 +126,7 @@ class ModeCPort(FakePort):
 
 @pytest.fixture(autouse=True)
 def no_sleep(monkeypatch):
-    monkeypatch.setattr("pydlms.transports.serial.time.sleep", lambda s: None)
+    monkeypatch.setattr("pycosem.transports.serial.time.sleep", lambda s: None)
 
 
 def _transport(port, **kw):

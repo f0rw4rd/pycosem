@@ -3,7 +3,7 @@ requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pydlms-client"
+name = "pycosem"
 dynamic = ["version"]
 description = "DLMS/COSEM client library for Python (IEC 62056), with construct-based packet definitions"
 readme = "README.md"
@@ -84,22 +84,22 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/f0rw4rd/pydlms"
-Repository = "https://github.com/f0rw4rd/pydlms"
-Issues = "https://github.com/f0rw4rd/pydlms/issues"
+Homepage = "https://github.com/f0rw4rd/pycosem"
+Repository = "https://github.com/f0rw4rd/pycosem"
+Issues = "https://github.com/f0rw4rd/pycosem/issues"
 
 [project.scripts]
-pydlms = "pydlms.cli:main"
+pycosem = "pycosem.cli:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "pydlms.__version__"}
+version = {attr = "pycosem.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["pydlms*"]
+include = ["pycosem*"]
 
 [tool.setuptools.package-data]
-pydlms = ["py.typed", "data/*.csv", "data/*.yaml"]
+pycosem = ["py.typed", "data/*.csv", "data/*.yaml"]
 
 [tool.ruff]
 line-length = 100
@@ -113,12 +113,12 @@ ignore = ["E501", "E402", "UP006", "UP007", "UP035", "UP045"]
 "__init__.py" = ["F401"]
 
 [tool.vulture]
-paths = ["pydlms"]
+paths = ["pycosem"]
 min_confidence = 80
 exclude = []
 
 [tool.bandit]
-targets = ["pydlms"]
+targets = ["pycosem"]
 skips = ["B101"]
 
 [tool.pytest.ini_options]

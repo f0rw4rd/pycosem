@@ -15,13 +15,13 @@ from cryptography.hazmat.primitives.asymmetric import ec as cec
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.x509.oid import NameOID
 
-from pydlms.exceptions import AuthenticationError, DecodeError, KeyMissingError, SecurityError
-from pydlms.security import DlmsCertificate, load_certificate
-from pydlms.security import ec as dlms_ec
-from pydlms.security.certificates import system_title_from_certificate
-from pydlms.security.context import SecurityContext
-from pydlms.security.general import verify_general_signing, wrap_general_signing
-from pydlms.security.suites import SecuritySuite
+from pycosem.exceptions import AuthenticationError, DecodeError, KeyMissingError, SecurityError
+from pycosem.security import DlmsCertificate, load_certificate
+from pycosem.security import ec as dlms_ec
+from pycosem.security.certificates import system_title_from_certificate
+from pycosem.security.context import SecurityContext
+from pycosem.security.general import verify_general_signing, wrap_general_signing
+from pycosem.security.suites import SecuritySuite
 from tests.crypto.vectors import GB_PLAINTEXT
 
 S1 = SecuritySuite.ECDH_ECDSA_AES_GCM_128_SHA256
@@ -34,7 +34,7 @@ CURVES = {S1: cec.SECP256R1(), S2: cec.SECP384R1()}
 
 def make_cert(key, common_names=(SERVER_CN,), key_usage=None):
     attributes = [x509.NameAttribute(NameOID.COMMON_NAME, cn) for cn in common_names]
-    attributes.append(x509.NameAttribute(NameOID.ORGANIZATION_NAME, "pydlms test"))
+    attributes.append(x509.NameAttribute(NameOID.ORGANIZATION_NAME, "pycosem test"))
     name = x509.Name(attributes)
     now = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
     builder = (
@@ -165,7 +165,7 @@ def test_unparseable_extension_is_a_decode_error():
     from cryptography.x509.oid import ExtensionOID
 
     key = dlms_ec.generate_private_key(S1)
-    issuer_only = bytes.fromhex("3006" "a104" "a4023000")  # [1] { directoryName: {} }
+    issuer_only = bytes.fromhex("3006a104a4023000")  # [1] { directoryName: {} }
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, SERVER_CN)])
     now = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
     cert = (
@@ -361,7 +361,7 @@ def test_peer_agreement_certificate_conflicting_key_rejected():
 
 
 def test_one_pass_dh_to_a_key_from_an_agreement_certificate():
-    from pydlms.security.general import KeyInfo, unwrap_general_ciphering, wrap_general_ciphering
+    from pycosem.security.general import KeyInfo, unwrap_general_ciphering, wrap_general_ciphering
 
     server_ka = cec.generate_private_key(CURVES[S1])
     client_sign = cec.generate_private_key(CURVES[S1])

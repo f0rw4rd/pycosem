@@ -5,7 +5,7 @@ Source: the Gurux.DLMS.Net client library (commit 6f263019) built by
 ``tests/integration/gurux_client/Dockerfile``, run with the fixed test keys
 below (originator ``GXClient``, recipient ``4752580000000001``, suite 1,
 SC 0x30, invocation counter 77). Gurux generated its ephemeral key and both
-ECDSA signatures (the static-unified frame has neither); pydlms must derive the same agreed key, verify the
+ECDSA signatures (the static-unified frame has neither); pycosem must derive the same agreed key, verify the
 ephemeral-key signature and the APDU signature, and decrypt. The live
 variant with fresh keys is ``tests/integration/test_gurux_client.py``.
 
@@ -18,11 +18,11 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu.xdlms import GetRequestNormal, decode_apdu
-from pydlms.exceptions import AuthenticationError, DecodeError, KeyMissingError, SecurityError
-from pydlms.obis import ObisCode
-from pydlms.security.ciphering import unwrap
-from pydlms.security.context import SecurityContext
+from pycosem.apdu.xdlms import GetRequestNormal, decode_apdu
+from pycosem.exceptions import AuthenticationError, DecodeError, KeyMissingError, SecurityError
+from pycosem.obis import ObisCode
+from pycosem.security.ciphering import unwrap
+from pycosem.security.context import SecurityContext
 
 ec = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ec")
 

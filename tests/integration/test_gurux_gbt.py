@@ -13,13 +13,13 @@ What this shows against an independent server:
   simulator's ``-W`` sets its client-side window, not the server's), and
   Gurux answers it in plain (a GBT request does not force a GBT answer
   there);
-* Gurux numbers its acknowledgement blocks, which pydlms follows;
+* Gurux numbers its acknowledgement blocks, which pycosem follows;
 * the association view, longer than one block, still reads afterwards.
 
 Known Gurux limitation, pinned: a ciphered (glo-) request in GBT is never
 answered. Its server reassembles the blocks but hands the ciphered APDU to
 a command switch with no glo- cases (``GXDLMSServer.HandleCommand``), so
-nothing comes back; after the timeout pydlms sends one recovery
+nothing comes back; after the timeout pycosem sends one recovery
 acknowledgement, which Gurux answers with an empty wrapper PDU.
 """
 
@@ -31,16 +31,16 @@ import time
 
 import pytest
 
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.debug import FrameRecorder
-from pydlms.exceptions import DecodeError
-from pydlms.security.hls import Mechanism
-from pydlms.wrapper import HEADER_SIZE
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.debug import FrameRecorder
+from pycosem.exceptions import DecodeError
+from pycosem.security.hls import Mechanism
+from pycosem.wrapper import HEADER_SIZE
 from tests.docker_ready import wait_listening
 
 pytestmark = pytest.mark.integration
-IMAGE = "pydlms-gurux-sim"
+IMAGE = "pycosem-gurux-sim"
 TEMPLATE = "/templates/GMacWithAuthenticationEncyption.xml"
 SECRET = b"Gurux"
 EK = bytes.fromhex("000102030405060708090A0B0C0D0E0F")
@@ -162,11 +162,11 @@ def test_long_set_goes_in_gbt(gurux_gbt):
 def test_ciphered_gbt_request_is_not_answered(template_dir):
     """Pinned Gurux limitation (see the module docstring)."""
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.context import SecurityContext
 
     cid, port = _start(template_dir)
     try:
-        security = SecurityContext(EK, AK, client_system_title=b"PYDLMS01", invocation_counter=100)
+        security = SecurityContext(EK, AK, client_system_title=b"PYCOSEM1", invocation_counter=100)
         with DlmsClient.tcp(
             "127.0.0.1",
             port,

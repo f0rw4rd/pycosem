@@ -11,15 +11,15 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import sn, xdlms
-from pydlms.apdu.acse import AARE, ApplicationContext
-from pydlms.association import Association, AssociationSettings
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import DataAccessResult
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import ProtocolError, ServiceError
-from pydlms.simulator import example_meter, serve
+from pycosem.apdu import sn, xdlms
+from pycosem.apdu.acse import AARE, ApplicationContext
+from pycosem.association import Association, AssociationSettings
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import DataAccessResult
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import ProtocolError, ServiceError
+from pycosem.simulator import example_meter, serve
 from tests.test_association import ScriptedLink
 
 PDU = 64

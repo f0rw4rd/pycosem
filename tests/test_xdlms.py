@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.gbt import GbtBlock, GbtReassembler, decode_gbt, encode_gbt, split_gbt
-from pydlms.apdu.tags import DED_TAG, GLO_TAG, PLAIN_FOR_CIPHERED, Tag, is_ciphered, tag_name
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.enums import ActionResult, DataAccessResult
-from pydlms.exceptions import DecodeError, ProtocolError
-from pydlms.obis import ObisCode
+from pycosem.apdu import xdlms
+from pycosem.apdu.gbt import GbtBlock, GbtReassembler, decode_gbt, encode_gbt, split_gbt
+from pycosem.apdu.tags import DED_TAG, GLO_TAG, PLAIN_FOR_CIPHERED, Tag, is_ciphered, tag_name
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.enums import ActionResult, DataAccessResult
+from pycosem.exceptions import DecodeError, ProtocolError
+from pycosem.obis import ObisCode
 
 LDN = ObisCode(0, 0, 43, 1, 0, 255)
 CLOCK = ObisCode(0, 0, 1, 0, 0, 255)
@@ -295,7 +295,7 @@ def test_gbt_reassembly_is_capped():
 
 
 def test_gbt_default_cap():
-    from pydlms.apdu.gbt import MAX_GBT_APDU
+    from pycosem.apdu.gbt import MAX_GBT_APDU
 
     assert GbtReassembler().max_size == MAX_GBT_APDU
 
@@ -440,7 +440,7 @@ def test_negative_ids_still_round_trip():
 
 
 def test_initiate_request_repr_hides_the_dedicated_key():
-    from pydlms.apdu.xdlms import InitiateRequest
+    from pycosem.apdu.xdlms import InitiateRequest
 
     key = bytes.fromhex("00112233445566778899aabbccddeeff")
     req = InitiateRequest(dedicated_key=key)

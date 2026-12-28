@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.acse import AARE, ApplicationContext
-from pydlms.apdu.gbt import GbtBlock, GbtReassembler, decode_gbt, encode_gbt, split_gbt
-from pydlms.association import Association, AssociationSettings, AssociationState
-from pydlms.cosem.data import DlmsData
-from pydlms.exceptions import AssociationError, ProtocolError, ServiceError
-from pydlms.link import ApduLink
+from pycosem.apdu import xdlms
+from pycosem.apdu.acse import AARE, ApplicationContext
+from pycosem.apdu.gbt import GbtBlock, GbtReassembler, decode_gbt, encode_gbt, split_gbt
+from pycosem.association import Association, AssociationSettings, AssociationState
+from pycosem.cosem.data import DlmsData
+from pycosem.exceptions import AssociationError, ProtocolError, ServiceError
+from pycosem.link import ApduLink
 
 INITIATE_RESPONSE = xdlms.InitiateResponse(xdlms.Conformance.default_ln(), 512).to_bytes()
 AARE_OK = AARE(ApplicationContext.LN, 0, user_information=INITIATE_RESPONSE).to_bytes()
@@ -97,7 +97,7 @@ def test_aare_without_initiate_response():
 
 
 def test_hls_without_stoc():
-    from pydlms.security.hls import Mechanism
+    from pycosem.security.hls import Mechanism
 
     aare = AARE(
         ApplicationContext.LN, 0, 1, 14, mechanism=3, user_information=INITIATE_RESPONSE
@@ -146,8 +146,8 @@ def test_streaming_gbt_needs_no_acks():
 
 def test_ciphered_association_rejects_plaintext_responses():
     pytest.importorskip("cryptography")
-    from pydlms.security.ciphering import wrap
-    from pydlms.security.context import SecurityContext
+    from pycosem.security.ciphering import wrap
+    from pycosem.security.context import SecurityContext
 
     ek, ak = bytes(range(16)), bytes(range(16, 32))
     server = SecurityContext(ek, ak, client_system_title=b"SERVER01")
@@ -195,7 +195,7 @@ def test_stale_response_with_other_invoke_id_is_discarded():
 
 
 def test_only_stale_responses_raise_protocol_error():
-    from pydlms.association import MAX_STALE_RESPONSES
+    from pycosem.association import MAX_STALE_RESPONSES
 
     assoc, _ = associated([STALE_INVOKE_7] * (MAX_STALE_RESPONSES + 1))
     with pytest.raises(ProtocolError, match="invoke-id"):
@@ -213,7 +213,7 @@ def test_invoke_id_check_ignores_priority_bits_and_unnumbered_answers():
 
 
 def test_client_get_ignores_stale_answer():
-    from pydlms.client import DlmsClient
+    from pycosem.client import DlmsClient
 
     link = ScriptedLink([AARE_OK, STALE_INVOKE_7, ANSWER_INVOKE_1])
     client = DlmsClient(link)
@@ -320,7 +320,7 @@ def test_sn_aare_needs_the_association_sn_vaa():
 
 
 def test_hls_accept_without_authentication_required_is_logged(caplog):
-    from pydlms.security.hls import Mechanism
+    from pycosem.security.hls import Mechanism
 
     aare = AARE(
         ApplicationContext.LN,
@@ -340,15 +340,15 @@ def test_hls_accept_without_authentication_required_is_logged(caplog):
         ScriptedLink([aare, reply]),
         AssociationSettings(mechanism=Mechanism.HLS_MD5, secret=b"secret"),
     )
-    with caplog.at_level("WARNING", logger="pydlms.association"):
+    with caplog.at_level("WARNING", logger="pycosem.association"):
         with pytest.raises(AssociationError, match="pass 4"):
             assoc.associate()
     assert "authentication-required" in caplog.text
 
 
 def test_undefined_result_code_reaches_the_error():
-    from pydlms.client import DlmsClient
-    from pydlms.obis import ObisCode
+    from pycosem.client import DlmsClient
+    from pycosem.obis import ObisCode
 
     link = ScriptedLink([AARE_OK, bytes.fromhex("C401C101AA")])
     client = DlmsClient(link)

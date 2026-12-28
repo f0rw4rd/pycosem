@@ -1,12 +1,12 @@
 // A jDLMS DlmsServer with a small representative object model, for the
-// pydlms client sweep.
+// pycosem client sweep.
 //
 // TCP wrapper on port 4059, logical device 1 (server SAP 1). Clients:
 //   16  no authentication
 //   17  LLS, password LLS_PASSWORD
 //    1  HLS mechanism 5 (GMAC), AES-GCM-128, authenticated + encrypted,
 //       EK/AK below; server system title "OMC" + 0x0000000001.
-// The keys are the public test keys used throughout pydlms's tests, never
+// The keys are the public test keys used throughout pycosem's tests, never
 // real meter keys.
 
 import java.nio.ByteBuffer;

@@ -11,16 +11,16 @@ from __future__ import annotations
 
 import pytest
 
-from pydlms.apdu import xdlms
-from pydlms.apdu.acse import AARE, ApplicationContext
-from pydlms.apdu.gbt import GbtBlock, decode_gbt, encode_gbt, split_gbt
-from pydlms.association import Association, AssociationSettings
-from pydlms.client import DlmsClient
-from pydlms.cosem.data import DlmsData
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.exceptions import DlmsTimeoutError, ProtocolError
-from pydlms.obis import ObisCode
-from pydlms.simulator import example_meter, serve
+from pycosem.apdu import xdlms
+from pycosem.apdu.acse import AARE, ApplicationContext
+from pycosem.apdu.gbt import GbtBlock, decode_gbt, encode_gbt, split_gbt
+from pycosem.association import Association, AssociationSettings
+from pycosem.client import DlmsClient
+from pycosem.cosem.data import DlmsData
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.exceptions import DlmsTimeoutError, ProtocolError
+from pycosem.obis import ObisCode
+from pycosem.simulator import example_meter, serve
 from tests.test_association import ScriptedLink
 from tests.test_gbt_transfer import _response_blocks, ack, blk
 
@@ -217,9 +217,9 @@ def _set_requests(meter):
 
 def ciphered(meter):
     pytest.importorskip("cryptography")
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.hls import Mechanism
-    from pydlms.simulator import ClientProfile
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.hls import Mechanism
+    from pycosem.simulator import ClientProfile
 
     meter.clients[16] = ClientProfile(Mechanism.HLS_GMAC, ciphered=True)
     return {
@@ -314,12 +314,12 @@ def test_not_negotiated_meter_answers_without_gbt(meter):
 
 
 def test_simulator_handle_all_gbt_request():
-    from pydlms.simulator import _Session
+    from pycosem.simulator import _Session
 
     sim = example_meter(max_pdu=64)
     sim.conformance |= GBT
     session = _Session()
-    from pydlms.apdu.acse import AARQ
+    from pycosem.apdu.acse import AARQ
 
     initiate = xdlms.InitiateRequest(conformance=xdlms.Conformance.default_ln() | GBT)
     aarq = AARQ(ApplicationContext.LN, user_information=initiate.to_bytes()).to_bytes()
@@ -342,7 +342,7 @@ def _lazy_streams(srv, push_plain: bytes, wrap_push, reply_plain: bytes):
     """Callables for ScriptedLink: response block 1, push blocks, the rest
     of the response; both APDUs are protected on first use, push first
     (lower invocation counter), after the AARE."""
-    from pydlms.security.ciphering import wrap
+    from pycosem.security.ciphering import wrap
 
     cache: dict[str, list[bytes]] = {}
 
@@ -366,7 +366,7 @@ def _lazy_streams(srv, push_plain: bytes, wrap_push, reply_plain: bytes):
 
 def test_ciphered_gbt_push_interleaved_with_a_ciphered_reply_is_queued():
     pytest.importorskip("cryptography")
-    from pydlms.security.ciphering import wrap_general_glo
+    from pycosem.security.ciphering import wrap_general_glo
     from tests.test_association_security import GET_REQUEST, GET_RESPONSE, associate, meter
     from tests.test_push_routing import notification
 

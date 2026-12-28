@@ -1,14 +1,14 @@
 """Shared setup for the examples: a real meter from the environment, else the simulator.
 
 Without ``DLMS_HOST`` every example starts the in-process example meter
-(``pydlms.simulator``), so it runs as is. Set ``DLMS_HOST`` only for a meter
+(``pycosem.simulator``), so it runs as is. Set ``DLMS_HOST`` only for a meter
 you own or are authorised to read.
 """
 
 import os
 
-from pydlms import DlmsClient
-from pydlms.simulator import MeterSimulator, example_meter, serve
+from pycosem import DlmsClient
+from pycosem.simulator import MeterSimulator, example_meter, serve
 
 HOST = os.environ.get("DLMS_HOST")
 PORT = int(os.environ.get("DLMS_PORT", "4059"))

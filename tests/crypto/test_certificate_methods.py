@@ -19,12 +19,12 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import utils
 from cryptography.x509.oid import NameOID
 
-from pydlms.cosem.data import DlmsData, decode_data, encode_data
-from pydlms.cosem.interface_classes import ClassId
-from pydlms.cosem.model import KeyType
-from pydlms.exceptions import AuthenticationError, DecodeError, SecurityError
-from pydlms.security import ec
-from pydlms.security.certificates import (
+from pycosem.cosem.data import DlmsData, decode_data, encode_data
+from pycosem.cosem.interface_classes import ClassId
+from pycosem.cosem.model import KeyType
+from pycosem.exceptions import AuthenticationError, DecodeError, SecurityError
+from pycosem.security import ec
+from pycosem.security.certificates import (
     CertificateEntity,
     CertificateSelector,
     CertificateType,
@@ -141,7 +141,7 @@ def test_tampered_csr_subject_is_rejected():
 
 def test_unpadded_ecdsa_integer_is_rejected():
     """The Gurux server writes r and s without the 00 octet a high bit needs,
-    which is not DER; pydlms refuses such a request."""
+    which is not DER; pycosem refuses such a request."""
     while True:
         csr = make_csr(KEY)
         r, s = utils.decode_dss_signature(csr.signature)
@@ -181,8 +181,8 @@ def test_csr_wrong_curve_hash_or_garbage():
 
 @pytest.fixture
 def meter():
-    from pydlms.client import DlmsClient
-    from pydlms.simulator import ActionFailure, example_meter, serve
+    from pycosem.client import DlmsClient
+    from pycosem.simulator import ActionFailure, example_meter, serve
 
     sim = example_meter()
     sim.add_object(
@@ -276,11 +276,11 @@ def test_import_export_remove(meter):
 def test_export_is_never_installed_as_peer_certificate():
     """A suite 1 ciphered association: the exported certificate (the meter's
     own) comes back to the caller and the context is left alone."""
-    from pydlms.client import DlmsClient
-    from pydlms.security.context import SecurityContext
-    from pydlms.security.hls import Mechanism
-    from pydlms.security.suites import SecuritySuite
-    from pydlms.simulator import ClientProfile, example_meter, serve
+    from pycosem.client import DlmsClient
+    from pycosem.security.context import SecurityContext
+    from pycosem.security.hls import Mechanism
+    from pycosem.security.suites import SecuritySuite
+    from pycosem.simulator import ClientProfile, example_meter, serve
 
     ek, ak = bytes(range(16)), bytes(range(16, 32))
     sim = example_meter(encryption_key=ek, authentication_key=ak, system_title=TITLE)
