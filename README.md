@@ -5,6 +5,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/pydlms-client)](https://pypi.org/project/pydlms-client/)
 [![License](https://img.shields.io/github/license/f0rw4rd/pydlms)](https://github.com/f0rw4rd/pydlms/blob/main/LICENSE)
 [![Code style: ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![CLA](https://img.shields.io/badge/CLA-required-blue)](https://github.com/f0rw4rd/pydlms/blob/main/CONTRIBUTING.md)
 
 A Python library for reading smart meters over DLMS/COSEM (IEC 62056), the
 protocol most electricity meters in Europe and many other regions speak.
@@ -35,11 +36,32 @@ with the [construct](https://construct.readthedocs.io/) library.
 - **Tooling**: a CLI, a frame explainer, session recording and redaction,
   and a built-in meter simulator to try everything without hardware
 
+## Requirements
+
+- Python 3.10+
+- `construct>=2.10`
+
+### Optional
+
+| Extra | Package | Needed for |
+|-------|---------|------------|
+| `crypto` | `cryptography>=41.0` | Encrypted associations and pushes, HLS with GMAC or ECDSA |
+| `serial` | `pyserial>=3.5` | Serial lines, optical probes and wired M-Bus |
+| `all` | both | Everything above |
+
 ## Installation
 
 ```bash
 pip install pydlms-client            # core
-pip install "pydlms-client[all]"     # + encryption (cryptography) and serial ports (pyserial)
+pip install "pydlms-client[all]"     # with encryption and serial ports
+```
+
+From source:
+
+```bash
+git clone https://github.com/f0rw4rd/pydlms.git
+cd pydlms
+pip install -e ".[dev]"
 ```
 
 The package is published as `pydlms-client` because `pydlms` is too close to
@@ -133,6 +155,11 @@ certification exists for client libraries.
 - **Cross-checked** against Gurux (.NET and C), OpenMUC jDLMS, cB-Sigma dlms,
   dlms-cosem, the Rust DLMS crates and opendlms, with Wireshark decoding the
   frames pydlms builds, and 16 real meter push captures.
+- **Conformance tests**: the simulator runs against those of Gurux's
+  GXDLMSDirector over the wrapper and HDLC, with LLS and with ciphered HLS.
+  What still fails there and why is in
+  [`tests/integration/gurux_ctt`](https://github.com/f0rw4rd/pydlms/blob/main/tests/integration/gurux_ctt/README.md).
+  They examine meters, so they say nothing about the client.
 - **Not yet**: tested in a live session with a real meter. Push setup v3,
   Disconnect control v2 and the Attestation class from recent Blue Book
   editions are not modelled yet.
@@ -144,9 +171,6 @@ issue template. Only connect to meters you own or are authorised to read.
 ## Development
 
 ```bash
-git clone https://github.com/f0rw4rd/pydlms.git
-cd pydlms
-pip install -e ".[dev]"
 pytest                    # unit, crypto known-answer tests, real captures, end to end
 pytest -m integration     # serial PTY, Gurux simulator, interop peers (Docker)
 ```
@@ -170,6 +194,13 @@ Free for open source use under GPL-3.0. If you want to use pydlms in
 proprietary products without GPL obligations, a commercial license is
 available. Third-party test vectors and reference material are listed in
 [THIRD_PARTY.md](https://github.com/f0rw4rd/pydlms/blob/main/THIRD_PARTY.md).
+
+## References
+
+- [DLMS User Association](https://www.dlms.com/), publisher of the Green Book
+  (protocol) and the Blue Book (object model)
+- [Wireshark DLMS/COSEM display filters](https://www.wireshark.org/docs/dfref/d/dlms.html)
+- [construct library](https://construct.readthedocs.io/)
 
 ## Trademarks
 
