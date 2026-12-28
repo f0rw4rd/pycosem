@@ -45,7 +45,7 @@ with the [construct](https://construct.readthedocs.io/) library.
 
 | Extra | Package | Needed for |
 |-------|---------|------------|
-| `crypto` | `cryptography>=41.0` | Encrypted associations and pushes, HLS with GMAC or ECDSA |
+| `crypto` | `cryptography>=41.0` | Encrypted associations and pushes, HLS mechanisms 2 (AES), 5 (GMAC) and 7 (ECDSA) |
 | `serial` | `pyserial>=3.5` | Serial lines, optical probes and wired M-Bus |
 | `all` | both | Everything above |
 
